@@ -1,0 +1,116 @@
+"use client";
+
+import { useState, useRef } from "react";
+import { Upload, FileText, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { uploadDocument } from "@/lib/api";
+
+interface FileUploaderProps {
+  projectId: string;
+  onUploadSuccess: () => void;
+}
+
+export default function FileUploader({ projectId, onUploadSuccess }: FileUploaderProps) {
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+
+    const validExtensions = [".pdf", ".docx", ".pptx", ".txt", ".md"];
+    const ext = "." + file.name.split(".").pop()?.toLowerCase();
+    if (!validExtensions.includes(ext)) {
+      setError(`Formato de arquivo não suportado (${ext}). Envie PDF, DOCX, PPTX, TXT ou MD.`);
+      return;
+    }
+
+    setUploading(true);
+    setError(null);
+    setSuccessMsg(null);
+
+    try {
+      await uploadDocument(projectId, file);
+      setSuccessMsg(`Documento "${file.name}" enviado com sucesso! Enfileirado para processamento.`);
+      onUploadSuccess();
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    } catch (err: any) {
+      setError(err.message || "Erro ao realizar upload do documento");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <h3 className="text-base font-semibold text-slate-900 mb-2 flex items-center space-x-2">
+        <FileText className="w-5 h-5 text-brand-600" />
+        <span>Upload de Documentos do Projeto</span>
+      </h3>
+      <p className="text-xs text-slate-500 mb-4">
+        Formatos aceitos: PDF (incluindo escaneados/OCR), DOCX, PPTX, TXT e Markdown. Limite de 50 MB por arquivo.
+      </p>
+
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          handleFiles(e.dataTransfer.files);
+        }}
+        onClick={() => fileInputRef.current?.click()}
+        className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition flex flex-col items-center justify-center space-y-3 ${
+          isDragging
+            ? "border-brand-500 bg-brand-50"
+            : "border-slate-300 hover:border-slate-400 bg-slate-50/50"
+        }`}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf,.docx,.pptx,.txt,.md"
+          className="hidden"
+          onChange={(e) => handleFiles(e.target.files)}
+        />
+        {uploading ? (
+          <div className="flex flex-col items-center space-y-2">
+            <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
+            <span className="text-sm font-medium text-slate-700">Enviando e registrando no storage...</span>
+          </div>
+        ) : (
+          <>
+            <div className="p-3 bg-white rounded-full shadow-sm border border-slate-200">
+              <Upload className="w-6 h-6 text-slate-600" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-800">
+                Arraste um documento aqui ou clique para selecionar
+              </p>
+              <p className="text-xs text-slate-500 mt-1">PDF, DOCX, PPTX, TXT, MD</p>
+            </div>
+          </>
+        )}
+      </div>
+
+      {error && (
+        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-sm text-red-700">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center space-x-2 text-sm text-emerald-800">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+    </div>
+  );
+}
