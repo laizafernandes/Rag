@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, patch, AsyncMock
 from fastapi.testclient import TestClient
 import io
 from backend.app.main import app
@@ -61,3 +61,46 @@ def test_upload_invalid_extension(mock_supabase):
     )
     assert response.status_code == 400
     assert "não suportada" in response.json()["detail"]
+
+def test_retry_document_success(mock_supabase):
+    project_id = "11111111-1111-1111-1111-111111111111"
+    document_id = "22222222-2222-2222-2222-222222222222"
+
+    mock_supabase.table().select().eq().eq().execute.return_value.data = [{"id": project_id}]
+    
+    mock_updated_doc = [{
+        "id": document_id,
+        "projeto_id": project_id,
+        "nome": "relatorio.pdf",
+        "caminho_storage": f"{project_id}/relatorio.pdf",
+        "tipo": "pdf",
+        "tamanho": 128,
+        "status": "na_fila",
+        "erro": None,
+        "criado_em": "2026-10-09T10:00:00Z",
+        "atualizado_em": "2026-10-09T12:00:00Z"
+    }]
+    mock_supabase.table().update().eq().execute.return_value.data = mock_updated_doc
+
+    response = client.post(
+        f"/projects/{project_id}/documents/{document_id}/retry",
+        headers={"Authorization": "Bearer mock-test-token-00000000-0000-0000-0000-000000000001"}
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "na_fila"
+    assert response.json()["erro"] is None
+
+def test_delete_document_success(mock_supabase):
+    project_id = "11111111-1111-1111-1111-111111111111"
+    document_id = "22222222-2222-2222-2222-222222222222"
+
+    mock_supabase.table().select().eq().eq().execute.return_value.data = [{"id": project_id}]
+    mock_supabase.table().select().eq().execute.return_value.data = [{"caminho_storage": f"{project_id}/relatorio.pdf"}]
+
+    with patch("backend.app.routes.documents.rag_engine.delete_document", new_callable=AsyncMock) as mock_rag_del:
+        response = client.delete(
+            f"/projects/{project_id}/documents/{document_id}",
+            headers={"Authorization": "Bearer mock-test-token-00000000-0000-0000-0000-000000000001"}
+        )
+        assert response.status_code == 204
+        mock_rag_del.assert_called_once_with(project_id, document_id)

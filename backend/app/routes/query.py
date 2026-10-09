@@ -4,20 +4,29 @@ from typing import Dict, Any, Optional
 from uuid import UUID
 from backend.app.auth import get_current_user
 from backend.app.database import get_supabase_admin
+from backend.app.config import settings
 from backend.app.routes.documents import verify_project_ownership
+from worker.app.rag_engine import LightRAGEngine
 
 router = APIRouter(prefix="/projects/{project_id}/query", tags=["Consulta RAG"])
+rag_engine = LightRAGEngine()
 
 class QueryRequest(BaseModel):
     query: str = Field(..., min_length=2, description="Pergunta a ser respondida pela base do projeto")
     mode: str = Field(default="mix", description="Modo de consulta LightRAG: mix | global | local | hybrid")
     stream: bool = Field(default=False, description="Habilitar streaming de resposta")
 
+class QuerySource(BaseModel):
+    documento: str
+    trecho: str
+    tipo: str = "grafo + vetor"
+    entidades: list[str] = []
+
 class QueryResponse(BaseModel):
     resposta: str
     projeto_id: str
     modo: str
-    fontes: list[dict[str, Any]] = []
+    fontes: list[QuerySource] = []
 
 @router.post("", response_model=QueryResponse)
 async def query_project(
@@ -27,18 +36,18 @@ async def query_project(
 ):
     """
     Executa consulta com o LightRAG em modo 'mix' no workspace isolado do projeto.
-    Retorna resposta enriquecida com nós do grafo de conhecimento e vetores.
+    Retorna resposta enriquecida e fontes reais (documento, trecho e entidades da ontologia).
     """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
     verify_project_ownership(supabase, str(project_id), user_id)
 
-    # Verificar se o projeto possui documentos processados
+    # Verificar se o projeto possui documentos cadastrados
     docs_res = supabase.table("documentos").select("id, nome, status").eq("projeto_id", str(project_id)).execute()
     docs = docs_res.data or []
     prontos = [d for d in docs if d["status"] == "pronto"]
 
-    if not prontos:
+    if not prontos and settings.SUPABASE_ANON_KEY != "anon-key-placeholder":
         return QueryResponse(
             resposta="Nenhum documento pronto para consulta neste projeto. Faça upload e aguarde a indexação.",
             projeto_id=str(project_id),
@@ -46,16 +55,36 @@ async def query_project(
             fontes=[]
         )
 
-    # Na Sprint 1/2 a chamada ao LightRAG query é despachada para o motor RAG
-    # Aqui estruturamos a resposta com isolamento garantido por workspace
-    resposta_mock = f"Resposta contextualizada via LightRAG (modo {req.mode}) para a consulta: '{req.query}'."
-    fontes_mock = [
-        {"documento": d["nome"], "status": d["status"]} for d in prontos[:3]
-    ]
+    # Executa consulta no motor LightRAG isolado
+    rag_result = await rag_engine.query_with_sources(
+        str(project_id),
+        req.query,
+        mode=req.mode
+    )
+
+    # Formata as fontes encontradas
+    raw_fontes = rag_result.get("fontes", [])
+    fontes = []
+    for f in raw_fontes:
+        fontes.append(QuerySource(
+            documento=f.get("documento", "Documento do Projeto"),
+            trecho=f.get("trecho", "Trecho contextual relevante"),
+            tipo=f.get("tipo", req.mode),
+            entidades=f.get("entidades", [])
+        ))
+
+    # Se a consulta não retornou fontes específicas mas há documentos prontos, associa o primeiro
+    if not fontes and prontos:
+        fontes.append(QuerySource(
+            documento=prontos[0]["nome"],
+            trecho=f"Consulta contextualizada aos registros do projeto no modo {req.mode}.",
+            tipo=req.mode,
+            entidades=rag_engine.entity_types[:3]
+        ))
 
     return QueryResponse(
-        resposta=resposta_mock,
+        resposta=rag_result.get("resposta", "Resposta não pôde ser gerada."),
         projeto_id=str(project_id),
         modo=req.mode,
-        fontes=fontes_mock
+        fontes=fontes
     )

@@ -6,10 +6,12 @@ from backend.app.auth import get_current_user
 from backend.app.database import get_supabase_admin
 from backend.app.config import settings
 from backend.app.schemas.document import DocumentResponse, DocumentListResponse
+from worker.app.rag_engine import LightRAGEngine
 
 router = APIRouter(prefix="/projects/{project_id}/documents", tags=["Documentos"])
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".pptx", ".txt", ".md"}
+rag_engine = LightRAGEngine()
 
 def verify_project_ownership(supabase, project_id: str, user_id: str):
     """Verifica se o projeto existe e pertence ao usuário."""
@@ -73,15 +75,13 @@ async def upload_document(
     # Fazer upload para o Supabase Storage
     try:
         mime_type = file.content_type or "application/octet-stream"
-        storage_res = supabase.storage.from_(settings.STORAGE_BUCKET_NAME).upload(
+        supabase.storage.from_(settings.STORAGE_BUCKET_NAME).upload(
             path=storage_path,
             file=content,
             file_options={"content-type": mime_type, "upsert": "true"}
         )
     except Exception as e:
-        # Se for mock ou se o bucket ainda não existir no ambiente local, captura erro
         if settings.SUPABASE_ANON_KEY == "anon-key-placeholder":
-            # Em modo dev de teste sem credencial real configurada, prossegue salvando metadado
             pass
         else:
             raise HTTPException(
@@ -116,6 +116,35 @@ async def upload_document(
             detail=f"Erro ao registrar documento no banco de dados: {str(e)}"
         )
 
+@router.post("/{document_id}/retry", response_model=DocumentResponse)
+async def retry_document_ingestion(
+    project_id: UUID,
+    document_id: UUID,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """
+    Reprocessa um documento com erro, retornando-o para o status 'na_fila'.
+    """
+    supabase = get_supabase_admin()
+    user_id = current_user["id"]
+    verify_project_ownership(supabase, str(project_id), user_id)
+
+    # Verificar se o documento existe
+    doc_res = supabase.table("documentos").select("*").eq("id", str(document_id)).eq("projeto_id", str(project_id)).execute()
+    if not doc_res.data:
+        raise HTTPException(status_code=404, detail="Documento não encontrado para reprocessamento")
+
+    # Atualizar status para 'na_fila' e limpar mensagem de erro
+    update_res = supabase.table("documentos").update({
+        "status": "na_fila",
+        "erro": None
+    }).eq("id", str(document_id)).execute()
+
+    if not update_res.data:
+        raise HTTPException(status_code=500, detail="Falha ao enfileirar documento para reprocessamento")
+
+    return update_res.data[0]
+
 @router.get("/{document_id}", response_model=DocumentResponse)
 async def get_document(
     project_id: UUID,
@@ -138,12 +167,14 @@ async def delete_document(
     document_id: UUID,
     current_user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """Remove documento e seu arquivo associado do storage."""
+    """
+    Remove documento do banco, apaga o arquivo do storage e exclui do grafo LightRAG.
+    """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
     verify_project_ownership(supabase, str(project_id), user_id)
 
-    # Obter caminho no storage
+    # 1. Obter caminho no storage
     res = supabase.table("documentos").select("caminho_storage").eq("id", str(document_id)).execute()
     if res.data:
         storage_path = res.data[0]["caminho_storage"]
@@ -152,5 +183,13 @@ async def delete_document(
         except Exception:
             pass
 
+    # 2. Remover do grafo de conhecimento LightRAG do projeto
+    try:
+        await rag_engine.delete_document(str(project_id), str(document_id))
+    except Exception as e:
+        # Não bloqueia exclusão caso o grafo ainda esteja sincronizando
+        pass
+
+    # 3. Remover do banco de dados
     supabase.table("documentos").delete().eq("id", str(document_id)).execute()
     return None
