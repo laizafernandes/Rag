@@ -1,0 +1,75 @@
+services:
+  # Backend Web Service (FastAPI + FastMCP)
+  - type: web
+    name: rag-backend
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: .
+    plan: standard
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: STORAGE_BUCKET_NAME
+        value: documentos
+      - key: POSTGRES_DATABASE_URL
+        sync: false
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USERNAME
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      - key: EMBEDDING_MODEL
+        value: text-embedding-3-small
+      - key: EMBEDDING_DIM
+        value: 1536
+      - key: MAX_UPLOAD_SIZE_MB
+        value: 50
+      - key: RATE_LIMIT_PER_MINUTE
+        value: 120
+      - key: CORS_ORIGINS
+        value: '["https://rag-consultoria.vercel.app", "http://localhost:3000"]'
+
+  # Background Worker (Docling + LightRAG Ingestion)
+  - type: worker
+    name: rag-worker
+    env: docker
+    dockerfilePath: worker/Dockerfile
+    dockerContext: .
+    plan: standard
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: STORAGE_BUCKET_NAME
+        value: documentos
+      - key: POSTGRES_DATABASE_URL
+        sync: false
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USERNAME
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: WORKER_POLL_INTERVAL_SECONDS
+        value: 3
+      - key: WORKER_BATCH_SIZE
+        value: 2
