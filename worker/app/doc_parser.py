@@ -32,6 +32,12 @@ class DoclingParser:
 
         ext = os.path.splitext(file_path)[1].lower()
 
+        # Arquivos de áudio e vídeo são transcritos via Whisper API
+        if ext in [".mp3", ".wav", ".m4a", ".mp4"]:
+            from worker.app.audio_transcriber import AudioTranscriber
+            transcriber = AudioTranscriber()
+            return transcriber.transcribe(file_path)
+
         # Arquivos de texto simples e markdown podem ser lidos diretamente
         if ext in [".txt", ".md"]:
             try:
