@@ -1,0 +1,38 @@
+# Configuração de Ontologia RAG - Tipos de Entidade Fixos
+# Utilizado para direcionar a extração do LightRAG estritamente aos conceitos do domínio da consultoria
+
+entity_types:
+  - name: "Pessoa"
+    description: "Indivíduos, colaboradores, líderes de projetos, especialistas ou autores citados nos documentos."
+    examples: ["Ana Silva", "Carlos Souza", "Auditor Líder"]
+
+  - name: "Área"
+    description: "Departamentos, setores, unidades de negócio, equipes ou divisões organizacionais."
+    examples: ["Engenharia", "Recursos Humanos", "Operações", "Qualidade"]
+
+  - name: "Processo"
+    description: "Procedimentos operacionais, fluxos de trabalho, rotinas, metodologias ou práticas de negócio."
+    examples: ["Gestão de Mudanças", "Manutenção Preventiva", "Auditoria Interna", "Onboarding"]
+
+  - name: "Documento"
+    description: "Manuais, relatórios, atas, políticas, contratos ou formulários mencionados."
+    examples: ["Manual de Qualidade v2", "POP-001", "Relatório de Sustentabilidade"]
+
+  - name: "Norma"
+    description: "Regulamentações, legislações, padrões técnicos ou normas do setor regulatório."
+    examples: ["ISO 9001", "ISO 27001", "NR-12", "LGPD"]
+
+  - name: "Equipamento"
+    description: "Maquinários, ferramentas técnicas, servidores, sistemas ou ativos físicos/lógicos."
+    examples: ["Caldeira B4", "Servidor Dell R740", "Torno CNC"]
+
+  - name: "Indicador"
+    description: "Métricas de desempenho (KPIs), metas, taxas, índices ou parâmetros quantitativos."
+    examples: ["MTBF", "OEE", "Taxa de Turnover", "NPS"]
+
+# Prompt customizado para o LightRAG forçar estritamente os tipos acima
+extraction_guidelines: |
+  Extraia APENAS entidades que pertençam estritamente aos seguintes tipos:
+  [Pessoa, Área, Processo, Documento, Norma, Equipamento, Indicador].
+  Descarte qualquer entidade que não se encaixe com precisão em um desses tipos pré-definidos.
+  Não crie novos tipos de entidade.
