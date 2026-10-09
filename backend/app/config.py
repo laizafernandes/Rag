@@ -1,0 +1,42 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Optional
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # Supabase
+    SUPABASE_URL: str = "http://localhost:54321"
+    SUPABASE_ANON_KEY: str = "anon-key-placeholder"
+    SUPABASE_SERVICE_ROLE_KEY: str = "service-role-key-placeholder"
+    STORAGE_BUCKET_NAME: str = "documentos"
+
+    # PostgreSQL (Direct connection for LightRAG storages)
+    POSTGRES_DATABASE_URL: Optional[str] = None
+    POSTGRES_HOST: str = "localhost"
+    POSTGRES_PORT: int = 5432
+    POSTGRES_USER: str = "postgres"
+    POSTGRES_PASSWORD: str = "postgres"
+    POSTGRES_DB: str = "postgres"
+
+    # Neo4j AuraDB
+    NEO4J_URI: str = "neo4j+s://your-instance.databases.neo4j.io"
+    NEO4J_USERNAME: str = "neo4j"
+    NEO4J_PASSWORD: str = "your-password"
+
+    # LLM & Embeddings
+    OPENAI_API_KEY: Optional[str] = "placeholder-key"
+    ANTHROPIC_API_KEY: Optional[str] = None
+    LLM_MODEL: str = "gpt-4o-mini"
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    EMBEDDING_DIM: int = 1536
+
+    # Server Network
+    BACKEND_HOST: str = "0.0.0.0"
+    BACKEND_PORT: int = 8000
+    CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    # Ingestion Worker
+    WORKER_POLL_INTERVAL_SECONDS: int = 3
+    WORKER_BATCH_SIZE: int = 2
+
+settings = Settings()

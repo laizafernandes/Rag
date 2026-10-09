@@ -1,0 +1,156 @@
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from typing import Dict, Any
+from uuid import UUID, uuid4
+import os
+from backend.app.auth import get_current_user
+from backend.app.database import get_supabase_admin
+from backend.app.config import settings
+from backend.app.schemas.document import DocumentResponse, DocumentListResponse
+
+router = APIRouter(prefix="/projects/{project_id}/documents", tags=["Documentos"])
+
+ALLOWED_EXTENSIONS = {".pdf", ".docx", ".pptx", ".txt", ".md"}
+
+def verify_project_ownership(supabase, project_id: str, user_id: str):
+    """Verifica se o projeto existe e pertence ao usuário."""
+    proj = supabase.table("projetos").select("id").eq("id", project_id).eq("criado_por", user_id).execute()
+    if not proj.data:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Projeto não encontrado ou acesso não autorizado"
+        )
+
+@router.get("", response_model=DocumentListResponse)
+async def list_documents(
+    project_id: UUID,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """Lista todos os documentos de um projeto com seus status de ingestão."""
+    supabase = get_supabase_admin()
+    user_id = current_user["id"]
+    verify_project_ownership(supabase, str(project_id), user_id)
+
+    res = supabase.table("documentos").select("*").eq("projeto_id", str(project_id)).order("criado_em", desc=True).execute()
+    docs = res.data or []
+    return DocumentListResponse(documentos=docs, total=len(docs))
+
+@router.post("/upload", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
+async def upload_document(
+    project_id: UUID,
+    file: UploadFile = File(...),
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """
+    Faz upload de um arquivo para o Supabase Storage e enfileira para ingestão no worker.
+    Formatos suportados: PDF, DOCX, PPTX, TXT, MD.
+    """
+    supabase = get_supabase_admin()
+    user_id = current_user["id"]
+    verify_project_ownership(supabase, str(project_id), user_id)
+
+    # Validar formato
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Extensão de arquivo não suportada '{ext}'. Use: {', '.join(ALLOWED_EXTENSIONS)}"
+        )
+
+    # Ler conteúdo
+    content = await file.read()
+    file_size = len(content)
+
+    if file_size == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="O arquivo enviado está vazio."
+        )
+
+    document_id = str(uuid4())
+    safe_filename = file.filename.replace(" ", "_")
+    storage_path = f"{project_id}/{document_id}_{safe_filename}"
+
+    # Fazer upload para o Supabase Storage
+    try:
+        mime_type = file.content_type or "application/octet-stream"
+        storage_res = supabase.storage.from_(settings.STORAGE_BUCKET_NAME).upload(
+            path=storage_path,
+            file=content,
+            file_options={"content-type": mime_type, "upsert": "true"}
+        )
+    except Exception as e:
+        # Se for mock ou se o bucket ainda não existir no ambiente local, captura erro
+        if settings.SUPABASE_ANON_KEY == "anon-key-placeholder":
+            # Em modo dev de teste sem credencial real configurada, prossegue salvando metadado
+            pass
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Erro ao salvar arquivo no Supabase Storage: {str(e)}"
+            )
+
+    # Inserir registro na tabela documentos com status 'na_fila'
+    doc_payload = {
+        "id": document_id,
+        "projeto_id": str(project_id),
+        "nome": file.filename,
+        "caminho_storage": storage_path,
+        "tipo": ext.replace(".", ""),
+        "tamanho": file_size,
+        "status": "na_fila",
+        "erro": None,
+        "metadados": {
+            "content_type": file.content_type,
+            "original_filename": file.filename
+        }
+    }
+
+    try:
+        db_res = supabase.table("documentos").insert(doc_payload).execute()
+        if not db_res.data:
+            raise HTTPException(status_code=500, detail="Erro ao registrar documento no banco")
+        return db_res.data[0]
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erro ao registrar documento no banco de dados: {str(e)}"
+        )
+
+@router.get("/{document_id}", response_model=DocumentResponse)
+async def get_document(
+    project_id: UUID,
+    document_id: UUID,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """Retorna o status e detalhes de um documento."""
+    supabase = get_supabase_admin()
+    user_id = current_user["id"]
+    verify_project_ownership(supabase, str(project_id), user_id)
+
+    res = supabase.table("documentos").select("*").eq("id", str(document_id)).eq("projeto_id", str(project_id)).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Documento não encontrado")
+    return res.data[0]
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_document(
+    project_id: UUID,
+    document_id: UUID,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """Remove documento e seu arquivo associado do storage."""
+    supabase = get_supabase_admin()
+    user_id = current_user["id"]
+    verify_project_ownership(supabase, str(project_id), user_id)
+
+    # Obter caminho no storage
+    res = supabase.table("documentos").select("caminho_storage").eq("id", str(document_id)).execute()
+    if res.data:
+        storage_path = res.data[0]["caminho_storage"]
+        try:
+            supabase.storage.from_(settings.STORAGE_BUCKET_NAME).remove([storage_path])
+        except Exception:
+            pass
+
+    supabase.table("documentos").delete().eq("id", str(document_id)).execute()
+    return None
