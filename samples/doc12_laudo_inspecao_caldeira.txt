@@ -1,0 +1,12 @@
+LAUDO TÉCNICO DE INSPEÇÃO PERIÓDICA DE SEGURANÇA (LAUDO-ENG-2026-B4)
+DOCUMENTO: Laudo Pericial de Vasos de Pressão e Caldeiras
+EQUIPAMENTO INSPECIONADO: Caldeira B4 (Fabricante: TermoTech, N/S: TT-4000-88)
+NORMA OBRIGATÓRIA: Norma Regulamentadora NR-13 do MTE e Norma ASME Seção I
+ÁREA: Área de Engenharia e Área de Manutenção
+ENGENHEIRO MECÂNICO RESPONSÁVEL: Carlos Souza (CREA-SP 5062144)
+
+PARECER TÉCNICO CONCLUSIVO:
+1. Foi realizado ensaio de ultrassom na carcaça metálica e teste hidrostático a 36 bar (1.5x PMTP).
+2. As válvulas de segurança de mola e os manômetros foram devidamente calibrados com rastreabilidade RBC.
+3. Conclusão: A Caldeira B4 encontra-se em perfeitas condições de operabilidade e segurança, liberada para operar com vapor de até 24 bar até a próxima inspeção em Outubro de 2027.
+4. O Indicador Confiabilidade Estrutural foi avaliado em 99.8%.

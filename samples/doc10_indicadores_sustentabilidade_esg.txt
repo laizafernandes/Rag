@@ -1,0 +1,15 @@
+RELATÓRIO DE SUSTENTABILIDADE E METAS ESG (REL-ESG-2026)
+ÁREA RESPONSÁVEL: Área de Meio Ambiente e Sustentabilidade
+COORDENADORA: Helena Vasconcelos (Pessoa - Especialista Ambiental)
+NORMA DE REFERÊNCIA: ISO 14001 e Protocolo GHG
+
+METRICAS E INDICADORES DO ANO:
+1. Indicador: Emissão de CO2 por Tonelada Produzida
+   - Meta: redução de 12% em relação ao ano anterior.
+   - Realizado: redução de 14.3% obtida após otimização da queima na Caldeira B4.
+2. Indicador: Índice de Reciclagem de Resíduos Sólidos
+   - Processo: Coleta Seletiva e Triagem Industrial
+   - Realizado: 88% dos resíduos reaproveitados.
+3. Indicador: Consumo Específico de Energia Elétrica
+   - Equipamento: Torno CNC Titan e Motores de Indução
+   - Resultado: economia de 8% com implantação de inversores de frequência.
