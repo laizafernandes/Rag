@@ -1,6 +1,7 @@
 "use client";
 
-import { Clock, CheckCircle2, AlertTriangle, Loader2, File, RefreshCw } from "lucide-react";
+import { Clock, CheckCircle2, AlertTriangle, Loader2, File, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
 
 export interface DocumentItem {
   id: string;
@@ -16,13 +17,46 @@ interface DocumentListProps {
   documents: DocumentItem[];
   loading: boolean;
   onRefresh: () => void;
+  onRetry?: (documentId: string) => Promise<void>;
+  onDelete?: (documentId: string) => Promise<void>;
 }
 
-export default function DocumentList({ documents, loading, onRefresh }: DocumentListProps) {
+export default function DocumentList({
+  documents,
+  loading,
+  onRefresh,
+  onRetry,
+  onDelete,
+}: DocumentListProps) {
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+
   const formatSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const handleRetry = async (id: string) => {
+    if (!onRetry) return;
+    setActionLoadingId(id);
+    try {
+      await onRetry(id);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string, nome: string) => {
+    if (!onDelete) return;
+    if (!window.confirm(`Tem certeza que deseja excluir "${nome}"? O arquivo será removido do storage e do grafo de conhecimento.`)) {
+      return;
+    }
+    setActionLoadingId(id);
+    try {
+      await onDelete(id);
+    } finally {
+      setActionLoadingId(null);
+    }
   };
 
   const renderStatusBadge = (status: string, erro?: string) => {
@@ -52,7 +86,7 @@ export default function DocumentList({ documents, loading, onRefresh }: Document
         return (
           <span
             title={erro || "Erro na ingestão"}
-            className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 cursor-help"
+            className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"
           >
             <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
             <span>Erro</span>
@@ -94,14 +128,22 @@ export default function DocumentList({ documents, loading, onRefresh }: Document
                 <th className="px-6 py-3">Tamanho</th>
                 <th className="px-6 py-3">Status</th>
                 <th className="px-6 py-3">Adicionado em</th>
+                <th className="px-6 py-3 text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {documents.map((doc) => (
                 <tr key={doc.id} className="hover:bg-slate-50/70 transition">
-                  <td className="px-6 py-4 font-medium text-slate-800 flex items-center space-x-2">
-                    <File className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                    <span className="truncate max-w-xs">{doc.nome}</span>
+                  <td className="px-6 py-4 font-medium text-slate-800">
+                    <div className="flex items-center space-x-2">
+                      <File className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                      <span className="truncate max-w-xs">{doc.nome}</span>
+                    </div>
+                    {doc.erro && (
+                      <p className="text-xs text-rose-600 mt-1 pl-6 line-clamp-1" title={doc.erro}>
+                        ⚠️ {doc.erro}
+                      </p>
+                    )}
                   </td>
                   <td className="px-6 py-4 uppercase text-xs font-semibold text-slate-500">
                     {doc.tipo}
@@ -115,6 +157,29 @@ export default function DocumentList({ documents, loading, onRefresh }: Document
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
+                  </td>
+                  <td className="px-6 py-4 text-right space-x-2">
+                    {doc.status === "erro" && onRetry && (
+                      <button
+                        onClick={() => handleRetry(doc.id)}
+                        disabled={actionLoadingId === doc.id}
+                        className="inline-flex items-center space-x-1 text-xs bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-md transition font-medium disabled:opacity-50"
+                        title="Reprocessar este documento"
+                      >
+                        <RotateCcw className={`w-3 h-3 ${actionLoadingId === doc.id ? "animate-spin" : ""}`} />
+                        <span>Reprocessar</span>
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        onClick={() => handleDelete(doc.id, doc.nome)}
+                        disabled={actionLoadingId === doc.id}
+                        className="inline-flex items-center space-x-1 text-xs text-slate-400 hover:text-rose-600 p-1 rounded transition"
+                        title="Excluir documento e remover do grafo"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
