@@ -16,14 +16,21 @@ export default function FileUploader({ projectId, onUploadSuccess }: FileUploade
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const MAX_SIZE_MB = 50;
+
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const file = files[0];
 
-    const validExtensions = [".pdf", ".docx", ".pptx", ".txt", ".md"];
+    const validExtensions = [".pdf", ".docx", ".pptx", ".txt", ".md", ".mp3", ".wav", ".m4a", ".mp4"];
     const ext = "." + file.name.split(".").pop()?.toLowerCase();
     if (!validExtensions.includes(ext)) {
-      setError(`Formato de arquivo não suportado (${ext}). Envie PDF, DOCX, PPTX, TXT ou MD.`);
+      setError(`Formato de arquivo não suportado (${ext}). Envie PDF, DOCX, PPTX, TXT, MD ou Áudio/Vídeo (MP3, WAV, M4A, MP4).`);
+      return;
+    }
+
+    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+      setError(`O arquivo excede o limite máximo permitido de ${MAX_SIZE_MB} MB (tamanho: ${(file.size / (1024 * 1024)).toFixed(1)} MB).`);
       return;
     }
 
@@ -50,7 +57,7 @@ export default function FileUploader({ projectId, onUploadSuccess }: FileUploade
         <span>Upload de Documentos do Projeto</span>
       </h3>
       <p className="text-xs text-slate-500 mb-4">
-        Formatos aceitos: PDF (incluindo escaneados/OCR), DOCX, PPTX, TXT e Markdown. Limite de 50 MB por arquivo.
+        Formatos aceitos: PDF, DOCX, PPTX, TXT, MD e Áudio/Vídeo (MP3, WAV, M4A, MP4 via Whisper). Limite de 50 MB por arquivo.
       </p>
 
       <div
@@ -74,7 +81,7 @@ export default function FileUploader({ projectId, onUploadSuccess }: FileUploade
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.docx,.pptx,.txt,.md"
+          accept=".pdf,.docx,.pptx,.txt,.md,.mp3,.wav,.m4a,.mp4"
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
         />
@@ -90,9 +97,9 @@ export default function FileUploader({ projectId, onUploadSuccess }: FileUploade
             </div>
             <div>
               <p className="text-sm font-medium text-slate-800">
-                Arraste um documento aqui ou clique para selecionar
+                Arraste um documento ou arquivo de áudio/vídeo aqui
               </p>
-              <p className="text-xs text-slate-500 mt-1">PDF, DOCX, PPTX, TXT, MD</p>
+              <p className="text-xs text-slate-500 mt-1">PDF, DOCX, PPTX, TXT, MD, MP3, WAV, MP4</p>
             </div>
           </>
         )}

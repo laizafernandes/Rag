@@ -39,4 +39,14 @@ class Settings(BaseSettings):
     WORKER_POLL_INTERVAL_SECONDS: int = 3
     WORKER_BATCH_SIZE: int = 2
 
+    # Segurança & Resiliência
+    ENVIRONMENT: str = "development"
+    MAX_UPLOAD_SIZE_MB: int = 50
+    RATE_LIMIT_PER_MINUTE: int = 120
+
+    @property
+    def MAX_UPLOAD_SIZE_BYTES(self) -> int:
+        return self.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+
 settings = Settings()
+

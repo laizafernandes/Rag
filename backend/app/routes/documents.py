@@ -10,7 +10,10 @@ from worker.app.rag_engine import LightRAGEngine
 
 router = APIRouter(prefix="/projects/{project_id}/documents", tags=["Documentos"])
 
-ALLOWED_EXTENSIONS = {".pdf", ".docx", ".pptx", ".txt", ".md"}
+ALLOWED_EXTENSIONS = {
+    ".pdf", ".docx", ".pptx", ".txt", ".md",
+    ".mp3", ".wav", ".m4a", ".mp4"  # Sprint 4: Suporte a áudio e vídeo via Whisper
+}
 rag_engine = LightRAGEngine()
 
 def verify_project_ownership(supabase, project_id: str, user_id: str):
@@ -66,6 +69,12 @@ async def upload_document(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="O arquivo enviado está vazio."
+        )
+
+    if file_size > settings.MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Arquivo excede o limite máximo permitido de {settings.MAX_UPLOAD_SIZE_MB}MB (tamanho enviado: {round(file_size / (1024 * 1024), 2)}MB)."
         )
 
     document_id = str(uuid4())

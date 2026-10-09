@@ -4,10 +4,23 @@ from backend.app.config import settings
 from backend.app.routes import projects, documents, query, api_keys, entities
 from backend.app.mcp_server import mcp
 
+from backend.app.middleware.structured_logging import StructuredLoggingMiddleware
+from backend.app.middleware.rate_limiter import InMemoryRateLimiterMiddleware
+
 app = FastAPI(
     title="Plataforma RAG com Ontologia - Backend",
     version="1.0.0",
     description="Backend FastAPI com Supabase, LightRAG e servidor FastMCP"
+)
+
+# Middleware de Logging Estruturado (JSON com correlation-id e latência)
+app.add_middleware(StructuredLoggingMiddleware)
+
+# Middleware de Rate Limiting (janela deslizante de 60s)
+app.add_middleware(
+    InMemoryRateLimiterMiddleware,
+    max_requests=settings.RATE_LIMIT_PER_MINUTE,
+    window_seconds=60
 )
 
 # Configuração de CORS
