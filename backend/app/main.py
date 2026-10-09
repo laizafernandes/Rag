@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.app.config import settings
-from backend.app.routes import projects, documents, query
+from backend.app.routes import projects, documents, query, api_keys, entities
 from backend.app.mcp_server import mcp
 
 app = FastAPI(
@@ -23,6 +23,8 @@ app.add_middleware(
 app.include_router(projects.router)
 app.include_router(documents.router)
 app.include_router(query.router)
+app.include_router(api_keys.router)
+app.include_router(entities.router)
 
 @app.get("/health", tags=["Sistema"])
 def health_check():
