@@ -38,26 +38,37 @@ MVP de uma plataforma de Retrieval-Augmented Generation (RAG) potencializada por
 ---
 
 ## 🚀 Entregas da Sprint 1 (Fundação)
+- Monorepo `frontend/`, `backend/`, `worker/`, Supabase RLS, Storage e 5 documentos de teste.
 
-1. **Repositório Monorepo:**
-   - `frontend/`: Next.js 14, Tailwind CSS, Supabase Auth.
-   - `backend/`: FastAPI, validação JWT, rotas de projetos, documentos e FastMCP server.
-   - `worker/`: Esteira de ingestão Docling + motor LightRAG com ontologia estrita.
-   - `docker-compose.yml` e `.env.example`.
+---
 
-2. **Banco de Dados & Storage (Supabase):**
-   - Migração SQL completa em `supabase/migrations/20261009000000_init_schema.sql`.
-   - Tabelas: `projetos`, `documentos` (status: `na_fila`, `processando`, `pronto`, `erro`), `api_keys`.
-   - Row Level Security (RLS) garantindo que cada usuário só acesse seus próprios recursos.
-   - Políticas de Supabase Storage para isolamento dos arquivos.
+## ⚡ Entregas da Sprint 2 (Ingestão, Consulta & Métricas de Custo)
 
-3. **Validação com 5 Documentos do Domínio:**
-   - Amostras em `samples/`:
-     - `doc1_norma_seguranca.md`: Norma regulamentadora (NR-12, ISO 9001, Caldeira B4).
-     - `doc2_procedimento_compras.txt`: POP de Suprimentos e homologação.
-     - `doc3_manual_caldeira.md`: Manual operacional de equipamento crítico.
-     - `doc4_kpis_operacionais.txt`: Relatório mensal de indicadores e métricas.
-     - `doc5_ata_reuniao_diretoria.md`: Ata de diretoria e decisões estratégicas.
+1. **Pipeline Completo de Ingestão e Status:**
+   - Worker autônomo consumindo `na_fila`, extraindo texto e estrutura via Docling e indexando no LightRAG por workspace.
+   - Registro de falhas com mensagem de erro detalhada e persistência na coluna `erro` da tabela `documentos`.
+
+2. **Reprocessamento e Exclusão com Limpeza do Grafo:**
+   - Endpoint `POST /projects/{project_id}/documents/{document_id}/retry`: reabilita documentos com erro para a fila de processamento.
+   - Endpoint `DELETE /projects/{project_id}/documents/{document_id}`: exclui arquivo do Supabase Storage, remove nós/chunks exclusivos do grafo no LightRAG e apaga o registro do banco.
+   - Botões interativos de **Reprocessar** e **Excluir** na interface web do frontend.
+
+3. **Consulta RAG com Fontes Reais e Ontologia:**
+   - Endpoint `POST /projects/{project_id}/query` (modo `mix`): retorna resposta sintetizada pelo LLM e lista estruturada de fontes auditadas (`documento`, `trecho`, `tipo` e `entidades` da ontologia).
+   - Renderização rica no frontend com cartões de fontes e tags de entidades mapeadas (*Pessoa, Norma, Equipamento, etc.*).
+
+4. **Isolamento de Projetos Testado e Comprovado:**
+   - Script de teste: `python scripts/test_project_isolation.py`.
+   - Validação de que consultas cruzadas entre projetos distintos (ex: Projeto Alpha vs Projeto Beta Confidencial) retornam 0 vazamentos de dados.
+
+5. **Acervo Expandido (12 Documentos do Cliente):**
+   - Amostras de teste cobrindo todo o vocabulário em `samples/` (total de 12 documentos, superando a meta de 10).
+   - Script de aceitação completo: `python scripts/test_pipeline_10_docs.py`.
+
+6. **Relatório Executivo de Estimativa de Custos da API (para o Felipe):**
+   - Documento executivo detalhado em `ESTIMATIVA_CUSTO_API.md`.
+   - Script programático de cálculo: `python scripts/calculate_api_costs.py`.
+   - Projeções para 100, 500, 2.000 e 10.000 documentos e faixas de consultas mensais.
    - Script de teste: `python scripts/test_docling_5_docs.py` (5/5 lidos com sucesso).
 
 4. **Teste Isolado do LightRAG (5 Perguntas no Modo Mix):**
