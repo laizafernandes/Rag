@@ -60,7 +60,7 @@ class IngestionWorker:
             logger.info(f"Conteúdo extraído com sucesso ({len(markdown_content)} caracteres). Indexando no LightRAG...")
 
             # 4. Indexar no LightRAG (modo isolado por workspace do projeto)
-            await self.rag_engine.index_document(project_id, markdown_content)
+            await self.rag_engine.index_document(project_id, markdown_content, doc_id=doc_id, doc_name=doc_name)
 
             # 5. Atualizar status para 'pronto'
             self.supabase.table("documentos").update({

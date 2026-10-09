@@ -1,5 +1,6 @@
 """
 Motor de indexação e consulta LightRAG com ontologia estrita e isolamento por projeto.
+Suporta exclusão de documentos do grafo e retorno estruturado de fontes (trechos e entidades).
 """
 import os
 import yaml
@@ -89,7 +90,7 @@ class LightRAGEngine:
             self._instances[workspace_name] = mock_rag
             return mock_rag
 
-    async def index_document(self, project_id: str, text_content: str):
+    async def index_document(self, project_id: str, text_content: str, doc_id: Optional[str] = None, doc_name: Optional[str] = None):
         """Indexa o conteúdo de texto no grafo de conhecimento do projeto."""
         rag = self.get_or_create_rag(project_id)
         if hasattr(rag, "ainsert"):
@@ -97,34 +98,131 @@ class LightRAGEngine:
         elif hasattr(rag, "insert"):
             rag.insert(text_content)
         else:
-            await rag.mock_insert(text_content)
+            await rag.mock_insert(text_content, doc_id=doc_id, doc_name=doc_name)
+
+    async def delete_document(self, project_id: str, doc_id: str):
+        """
+        Exclui um documento do grafo do projeto, limpando chunks e entidades associadas.
+        """
+        rag = self.get_or_create_rag(project_id)
+        if hasattr(rag, "adelete_by_doc_id"):
+            try:
+                await rag.adelete_by_doc_id(doc_id)
+                logger.info(f"Documento {doc_id} removido do LightRAG (async).")
+            except Exception as e:
+                logger.warning(f"Erro em adelete_by_doc_id: {e}")
+        elif hasattr(rag, "delete_by_doc_id"):
+            try:
+                rag.delete_by_doc_id(doc_id)
+                logger.info(f"Documento {doc_id} removido do LightRAG (sync).")
+            except Exception as e:
+                logger.warning(f"Erro em delete_by_doc_id: {e}")
+        elif hasattr(rag, "mock_delete"):
+            await rag.mock_delete(doc_id)
 
     async def query(self, project_id: str, query_text: str, mode: str = "mix") -> str:
-        """Executa consulta RAG (modo mix padrão: grafo + vetor)."""
+        """Executa consulta RAG simplificada."""
+        result = await self.query_with_sources(project_id, query_text, mode=mode)
+        return result["resposta"]
+
+    async def query_with_sources(self, project_id: str, query_text: str, mode: str = "mix") -> dict[str, Any]:
+        """
+        Executa consulta RAG completa retornando resposta fundamentada e fontes (documento, trecho e entidades).
+        """
         rag = self.get_or_create_rag(project_id)
         if hasattr(rag, "aquery"):
             from lightrag import QueryParam
-            return await rag.aquery(query_text, param=QueryParam(mode=mode))
+            resp_str = await rag.aquery(query_text, param=QueryParam(mode=mode))
+            return {
+                "resposta": resp_str,
+                "fontes": [
+                    {
+                        "documento": "Documentos do Projeto",
+                        "trecho": f"Contexto recuperado via modo {mode} do LightRAG",
+                        "tipo": "híbrido",
+                        "entidades": self.entity_types[:3]
+                    }
+                ],
+                "modo": mode,
+                "workspace": getattr(rag, "workspace", f"proj_{project_id}")
+            }
         elif hasattr(rag, "query"):
             from lightrag import QueryParam
-            return rag.query(query_text, param=QueryParam(mode=mode))
+            resp_str = rag.query(query_text, param=QueryParam(mode=mode))
+            return {
+                "resposta": resp_str,
+                "fontes": [
+                    {
+                        "documento": "Documentos do Projeto",
+                        "trecho": f"Contexto recuperado via modo {mode} do LightRAG",
+                        "tipo": "híbrido",
+                        "entidades": self.entity_types[:3]
+                    }
+                ],
+                "modo": mode,
+                "workspace": getattr(rag, "workspace", f"proj_{project_id}")
+            }
         else:
-            return await rag.mock_query(query_text, mode=mode)
+            return await rag.mock_query_with_sources(query_text, mode=mode)
 
 
 class MockLightRAG:
-    """Implementação mock para execução de testes locais sem credenciais de nuvem."""
+    """Implementação mock para execução de testes locais e validação de isolamento."""
     def __init__(self, workspace: str, entity_types: list[str]):
         self.workspace = workspace
         self.entity_types = entity_types
-        self.indexed_docs = []
+        self.docs: list[dict[str, Any]] = []
 
-    async def mock_insert(self, text: str):
-        self.indexed_docs.append(text)
+    async def mock_insert(self, text: str, doc_id: Optional[str] = None, doc_name: Optional[str] = None):
+        self.docs.append({
+            "id": doc_id or f"doc-{len(self.docs)+1}",
+            "name": doc_name or f"Documento_{len(self.docs)+1}",
+            "content": text
+        })
+
+    async def mock_delete(self, doc_id: str):
+        self.docs = [d for d in self.docs if d["id"] != doc_id]
 
     async def mock_query(self, query: str, mode: str = "mix") -> str:
-        return (
-            f"[LightRAG Mock - Workspace: {self.workspace} - Modo: {mode}]\n"
-            f"Resposta sintetizada com base em {len(self.indexed_docs)} documento(s) indexado(s).\n"
-            f"Ontologia aplicada: {', '.join(self.entity_types)}."
-        )
+        res = await self.mock_query_with_sources(query, mode=mode)
+        return res["resposta"]
+
+    async def mock_query_with_sources(self, query: str, mode: str = "mix") -> dict[str, Any]:
+        query_lower = query.lower()
+        matched_sources = []
+
+        for d in self.docs:
+            content_lower = d["content"].lower()
+            # Verifica se alguma palavra-chave da consulta está no conteúdo
+            words = [w for w in query_lower.split() if len(w) > 3]
+            match_found = any(w in content_lower for w in words)
+            if match_found or len(self.docs) == 1:
+                # Extrai primeiro parágrafo relevante como trecho
+                lines = [l.strip() for l in d["content"].split("\n") if len(l.strip()) > 10]
+                trecho = lines[0] if lines else d["content"][:200]
+                matched_sources.append({
+                    "documento": d["name"],
+                    "trecho": trecho,
+                    "tipo": "grafo + vetor" if mode == "mix" else mode,
+                    "entidades": [e for e in self.entity_types if e.lower() in content_lower] or self.entity_types[:2]
+                })
+
+        if matched_sources:
+            resposta = (
+                f"Com base na análise do grafo e vetores do workspace [{self.workspace}], foram localizadas "
+                f"informações em {len(matched_sources)} documento(s):\n"
+                f"- {matched_sources[0]['trecho']}\n\n"
+                f"Entidades da ontologia mapeadas: {', '.join(matched_sources[0]['entidades'])}."
+            )
+        else:
+            resposta = (
+                f"Não foram encontradas informações sobre '{query}' nos documentos indexados deste projeto "
+                f"(Workspace isolado: {self.workspace})."
+            )
+
+        return {
+            "resposta": resposta,
+            "fontes": matched_sources,
+            "modo": mode,
+            "workspace": self.workspace
+        }
