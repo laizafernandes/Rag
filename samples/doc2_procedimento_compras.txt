@@ -1,0 +1,18 @@
+PROCEDIMENTO OPERACIONAL PADRÃO: POP-SUP-012
+TÍTULO: Processo de Homologação de Fornecedores e Aquisições Estratégicas
+ÁREA RESPONSÁVEL: Área de Suprimentos
+AUTORA DO PROCEDIMENTO: Ana Silva (Especialista em Supply Chain)
+APROVADO POR: Roberto Albuquerque (Diretor Financeiro)
+
+1. FLUXO DO PROCESSO
+O Processo de Homologação inicia-se com a requisição formal enviada pela Área Solicitante via Documento Requisição de Compra (RC-Online).
+Todo fornecedor de Equipamentos de grande porte deve apresentar certidões negativas e comprovação de atendimento à Norma ISO 9001 e Norma LGPD.
+
+2. ETAPAS DE AVALIAÇÃO
+Passo 1: Triagem fiscal e jurídica conduzida pela Área Jurídica.
+Passo 2: Avaliação de capacidade técnica realizada pela Área de Engenharia.
+Passo 3: Homologação no cadastro central do sistema ERP SAP.
+
+3. INDICADORES DE EFICIÊNCIA
+- Lead Time de Homologação (meta: inferior a 10 dias úteis).
+- Taxa de Conformidade de Fornecedores (meta: superior a 98%).

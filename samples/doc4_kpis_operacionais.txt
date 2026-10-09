@@ -1,0 +1,25 @@
+RELATÓRIO MENSAL DE INDICADORES DE DESEMPENHO (REL-IND-2026-Q3)
+EMISSÃO: Área de Planejamento e Controle da Produção (PCP)
+RESPONSÁVEL: Fernando Dias (Coordenador de Métricas)
+
+PAINEL CONSOLIDADO DE INDICADORES:
+
+1. Indicador: MTBF Geral
+   - Área: Área de Manutenção
+   - Processo: Manutenção Preventiva e Corretiva
+   - Realizado no trimestre: 810 horas (Meta: 750 horas) - Status: Atingido
+
+2. Indicador: OEE Global da Planta
+   - Área: Área de Operações
+   - Equipamento: Caldeira B4 e Torno CNC Titan
+   - Realizado: 91.4% (Meta: 90.0%) - Status: Atingido
+
+3. Indicador: Taxa de Resolução de Não Conformidades
+   - Norma de Referência: ISO 9001 e ISO 27001
+   - Área: Área de Qualidade
+   - Processo: Auditoria Interna
+   - Realizado: 96% (Meta: 95%) - Status: Atingido
+
+4. Indicador: Taxa de Turnover Operacional
+   - Área: Recursos Humanos
+   - Realizado: 1.8% ao mês (Meta: inferior a 2.5%)
