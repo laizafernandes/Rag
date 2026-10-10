@@ -233,7 +233,7 @@ export default function ProjectDetailsPage() {
                 type="text"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
-                placeholder="Ex: Quais são as exigências da NR-12 para a Caldeira B4 e quem responde pelos laudos?"
+                placeholder="Ex: Quais as principais recomendações para otimização de precificação B2B e quais evidências sustentam o impacto na margem?"
                 className="flex-1 px-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
               <button

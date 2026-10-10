@@ -15,6 +15,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 
+import KatalisisLogo from "./KatalisisLogo";
+
 export default function Navbar() {
   const pathname = usePathname();
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -50,13 +52,10 @@ export default function Navbar() {
     <nav className="border-b border-[#E4E4EC] bg-[#002735] text-white sticky top-0 z-50 shadow-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <div className="flex items-center space-x-6">
-          <Link href="/" className="flex items-center space-x-2.5">
-            <span className="w-8 h-8 rounded-full bg-[#C42D3F] flex items-center justify-center font-black text-white text-base shadow">
-              K
-            </span>
-            <span className="font-bold text-lg tracking-wider text-white">KATALISIS</span>
+          <Link href="/" className="flex items-center space-x-3 group">
+            <KatalisisLogo size={22} color="#C42D3F" showWordmark={true} wordmarkColor="text-white text-xl" />
             <span className="text-[10px] font-black uppercase tracking-widest bg-[#005268] text-white px-2 py-0.5 rounded-full border border-[#8FB3BF]/20">
-              ESTRATÉGIA
+              OUTSIDE-IN
             </span>
           </Link>
 

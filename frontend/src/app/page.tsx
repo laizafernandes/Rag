@@ -118,14 +118,17 @@ export default function PainelPage() {
       {/* Top Banner */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#E4E4EC] pb-6">
         <div>
-          <span className="text-[11px] font-black tracking-widest text-[#5F5E7C] uppercase">
-            Visão Geral Executiva
-          </span>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-[10px] font-black tracking-widest text-[#C42D3F] uppercase bg-[#FBECEE] px-2.5 py-0.5 rounded-full">
+              MÉTODO OUTSIDE-IN
+            </span>
+            <span className="text-xs text-[#5F5E7C]">• Teste de Hipóteses & Evidências Diretas</span>
+          </div>
           <h1 className="text-3xl font-light text-[#002735] tracking-tight mt-1">
             Painel da Firma
           </h1>
           <p className="text-sm text-[#5F5E7C] mt-1">
-            Métricas agregadas da Katalisis, projetos em andamento e atalhos de inteligência.
+            Métricas agregadas da Katalisis, projetos em andamento e inteligência sobre mais de 1.000 projetos.
           </p>
         </div>
 

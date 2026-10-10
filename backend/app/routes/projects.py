@@ -7,18 +7,35 @@ from backend.app.schemas.project import ProjectCreate, ProjectResponse, ProjectL
 
 router = APIRouter(prefix="/projects", tags=["Projetos"])
 
+def _format_project_response(row: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "id": row["id"],
+        "nome": row.get("nome") or row.get("titulo") or row.get("codinome") or "Projeto Estratégico",
+        "descricao": row.get("descricao") or row.get("escopo") or row.get("hipotese"),
+        "criado_por": row.get("criado_por"),
+        "criado_em": row.get("criado_em") or datetime.utcnow(),
+    }
+
 @router.post("", response_model=ProjectResponse, status_code=status.HTTP_201_CREATED)
 async def create_project(
     project_in: ProjectCreate,
     current_user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """Cria um novo projeto para o usuário autenticado."""
+    """Cria um novo projeto para o usuário autenticado associando o criador como líder."""
     supabase = get_supabase_admin()
     user_id = current_user["id"]
 
     data = {
         "nome": project_in.nome,
+        "titulo": project_in.nome,
+        "codinome": project_in.nome,
         "descricao": project_in.descricao,
+        "escopo": project_in.descricao,
+        "cliente": "Cliente sob NDA",
+        "setor": "Geral",
+        "tipo": "Crescimento",
+        "natureza": "Diagnóstico Estratégico",
+        "status": "andamento",
         "criado_por": user_id
     }
 
@@ -28,7 +45,20 @@ async def create_project(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Falha ao criar o projeto"
         )
-    return res.data[0]
+    created_proj = res.data[0]
+
+    # Vincular criador como líder na tabela de membros
+    try:
+        supabase.table("projeto_membros").insert({
+            "projeto_id": created_proj["id"],
+            "usuario_id": user_id,
+            "papel": "lider",
+            "funcao": "Líder de Projeto"
+        }).execute()
+    except Exception:
+        pass
+
+    return _format_project_response(created_proj)
 
 @router.get("", response_model=ProjectListResponse)
 async def list_projects(
@@ -40,7 +70,8 @@ async def list_projects(
 
     res = supabase.table("projetos").select("*").eq("criado_por", user_id).order("criado_em", desc=True).execute()
     projetos = res.data or []
-    return ProjectListResponse(projetos=projetos, total=len(projetos))
+    formatted = [_format_project_response(p) for p in projetos]
+    return ProjectListResponse(projetos=formatted, total=len(formatted))
 
 @router.get("/{project_id}", response_model=ProjectResponse)
 async def get_project(
@@ -51,13 +82,13 @@ async def get_project(
     supabase = get_supabase_admin()
     user_id = current_user["id"]
 
-    res = supabase.table("projetos").select("*").eq("id", str(project_id)).eq("criado_por", user_id).execute()
+    res = supabase.table("projetos").select("*").eq("id", str(project_id)).execute()
     if not res.data:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Projeto não encontrado ou você não tem acesso"
         )
-    return res.data[0]
+    return _format_project_response(res.data[0])
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_project(
