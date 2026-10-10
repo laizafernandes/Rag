@@ -1,0 +1,197 @@
+import { supabase } from "./supabase";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+async function getAuthHeaders(): Promise<HeadersInit> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const token = session?.access_token;
+  return {
+    "Authorization": token ? `Bearer ${token}` : "Bearer mock-dev-token",
+  };
+}
+
+export async function fetchProjects() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects`, {
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao carregar projetos");
+  return res.json();
+}
+
+export async function createProject(nome: string, descricao?: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects`, {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ nome, descricao }),
+  });
+  if (!res.ok) throw new Error("Falha ao criar projeto");
+  return res.json();
+}
+
+export async function fetchProject(projectId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao carregar detalhes do projeto");
+  return res.json();
+}
+
+export async function fetchDocuments(projectId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/documents`, {
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao listar documentos");
+  return res.json();
+}
+
+export async function uploadDocument(projectId: string, file: File) {
+  const headers = await getAuthHeaders();
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/documents/upload`, {
+    method: "POST",
+    headers: {
+      ...headers,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({ detail: "Erro desconhecido" }));
+    throw new Error(errorData.detail || "Falha no upload do arquivo");
+  }
+  return res.json();
+}
+
+export async function queryProject(projectId: string, query: string, mode: string = "mix") {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/query`, {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query, mode }),
+  });
+  if (!res.ok) throw new Error("Falha ao consultar o projeto");
+  return res.json();
+}
+
+export async function retryDocument(projectId: string, documentId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/documents/${documentId}/retry`, {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao reenviar documento para a fila");
+  return res.json();
+}
+
+export async function deleteDocument(projectId: string, documentId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/documents/${documentId}`, {
+    method: "DELETE",
+    headers: {
+      ...headers,
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao excluir documento do projeto");
+  return true;
+}
+
+export async function fetchApiKeys(projectId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/api-keys`, {
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao carregar chaves de API");
+  return res.json();
+}
+
+export async function createApiKey(projectId: string, nome?: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/api-keys`, {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ nome: nome || "Chave Claude Desktop" }),
+  });
+  if (!res.ok) throw new Error("Falha ao gerar nova chave de API");
+  return res.json();
+}
+
+export async function revokeApiKey(projectId: string, keyId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/api-keys/${keyId}`, {
+    method: "DELETE",
+    headers: {
+      ...headers,
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao revogar chave de API");
+  return true;
+}
+
+export async function fetchEntities(projectId: string, tipo?: string) {
+  const headers = await getAuthHeaders();
+  const url = tipo
+    ? `${API_BASE_URL}/projects/${projectId}/entities?tipo=${encodeURIComponent(tipo)}`
+    : `${API_BASE_URL}/projects/${projectId}/entities`;
+  const res = await fetch(url, {
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao carregar entidades da ontologia");
+  return res.json();
+}
+
+export async function fetchEntityDetail(projectId: string, entityName: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/entities/${encodeURIComponent(entityName)}`, {
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao carregar detalhes da entidade");
+  return res.json();
+}
+
+export async function fetchGraphVisualization(projectId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projects/${projectId}/entities/graph/visualization`, {
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!res.ok) throw new Error("Falha ao carregar visualização do grafo");
+  return res.json();
+}

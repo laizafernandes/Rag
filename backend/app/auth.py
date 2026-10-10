@@ -2,23 +2,15 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from typing import Dict, Any
 from backend.app.database import get_supabase_client
-from backend.app.config import settings
 
 security = HTTPBearer(auto_error=False)
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(security)) -> Dict[str, Any]:
     """
     Valida o token JWT emitido pelo Supabase Auth.
-    Retorna o payload ou dicionário do usuário autenticado.
+    Retorna o payload do usuário autenticado. Sem backdoors ou atalhos em produção.
     """
     if not credentials:
-        # Se for teste local e chaves forem placeholder, permite usuário simulado para testes rápidos de dev
-        if settings.SUPABASE_ANON_KEY == "anon-key-placeholder":
-            return {
-                "id": "00000000-0000-0000-0000-000000000001",
-                "email": "dev@consultoria.com.br",
-                "role": "authenticated"
-            }
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token de autenticação não fornecido",
@@ -33,6 +25,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials | None = De
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Token de autenticação inválido ou expirado",
+                headers={"WWW-Authenticate": "Bearer"},
             )
         user = user_response.user
         return {
@@ -41,13 +34,11 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials | None = De
             "role": user.role,
             "user_metadata": user.user_metadata or {}
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        # Fallback caso seja teste unitário com token mock
-        if token.startswith("mock-test-token-"):
-            user_id = token.replace("mock-test-token-", "")
-            return {"id": user_id, "email": f"{user_id}@test.com", "role": "authenticated"}
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Falha na validação de credenciais: {str(e)}",
+            detail="Falha na validação de credenciais",
             headers={"WWW-Authenticate": "Bearer"},
         )

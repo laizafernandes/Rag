@@ -80,7 +80,7 @@ def test_retry_document_success(mock_supabase):
         "criado_em": "2026-10-09T10:00:00Z",
         "atualizado_em": "2026-10-09T12:00:00Z"
     }]
-    mock_supabase.table().update().eq().execute.return_value.data = mock_updated_doc
+    mock_supabase.table().update().eq().eq().execute.return_value.data = mock_updated_doc
 
     response = client.post(
         f"/projects/{project_id}/documents/{document_id}/retry",
@@ -94,8 +94,8 @@ def test_delete_document_success(mock_supabase):
     project_id = "11111111-1111-1111-1111-111111111111"
     document_id = "22222222-2222-2222-2222-222222222222"
 
-    mock_supabase.table().select().eq().eq().execute.return_value.data = [{"id": project_id}]
-    mock_supabase.table().select().eq().execute.return_value.data = [{"caminho_storage": f"{project_id}/relatorio.pdf"}]
+    # Mock consulta de ownership do projeto e busca de documento pertencente ao projeto
+    mock_supabase.table().select().eq().eq().execute.return_value.data = [{"id": project_id, "caminho_storage": f"{project_id}/relatorio.pdf"}]
 
     with patch("backend.app.routes.documents.rag_engine.delete_document", new_callable=AsyncMock) as mock_rag_del:
         response = client.delete(

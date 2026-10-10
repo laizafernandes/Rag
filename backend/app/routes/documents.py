@@ -147,7 +147,7 @@ async def retry_document_ingestion(
     update_res = supabase.table("documentos").update({
         "status": "na_fila",
         "erro": None
-    }).eq("id", str(document_id)).execute()
+    }).eq("id", str(document_id)).eq("projeto_id", str(project_id)).execute()
 
     if not update_res.data:
         raise HTTPException(status_code=500, detail="Falha ao enfileirar documento para reprocessamento")
@@ -178,19 +178,22 @@ async def delete_document(
 ):
     """
     Remove documento do banco, apaga o arquivo do storage e exclui do grafo LightRAG.
+    Blindado contra IDOR: filtra por id E projeto_id.
     """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
     verify_project_ownership(supabase, str(project_id), user_id)
 
-    # 1. Obter caminho no storage
-    res = supabase.table("documentos").select("caminho_storage").eq("id", str(document_id)).execute()
-    if res.data:
-        storage_path = res.data[0]["caminho_storage"]
-        try:
-            supabase.storage.from_(settings.STORAGE_BUCKET_NAME).remove([storage_path])
-        except Exception:
-            pass
+    # 1. Obter caminho no storage garantindo que pertence a este projeto
+    res = supabase.table("documentos").select("caminho_storage").eq("id", str(document_id)).eq("projeto_id", str(project_id)).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Documento não encontrado neste projeto")
+
+    storage_path = res.data[0]["caminho_storage"]
+    try:
+        supabase.storage.from_(settings.STORAGE_BUCKET_NAME).remove([storage_path])
+    except Exception:
+        pass
 
     # 2. Remover do grafo de conhecimento LightRAG do projeto
     try:
@@ -199,6 +202,6 @@ async def delete_document(
         # Não bloqueia exclusão caso o grafo ainda esteja sincronizando
         pass
 
-    # 3. Remover do banco de dados
-    supabase.table("documentos").delete().eq("id", str(document_id)).execute()
+    # 3. Remover do banco de dados com chave composta (id + projeto_id)
+    supabase.table("documentos").delete().eq("id", str(document_id)).eq("projeto_id", str(project_id)).execute()
     return None

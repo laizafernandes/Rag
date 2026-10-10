@@ -1,82 +1,116 @@
 """
 Servidor MCP (Model Context Protocol) usando FastMCP com transporte streamable HTTP.
-Permite que o Claude Desktop e outros assistentes de IA interajam com os projetos de consultoria.
+Permite que o Claude Desktop e outros assistentes de IA interajam com a plataforma da Katalisis.
 Ferramentas:
-1. listar_projetos
-2. buscar (RAG grafo + vetores com fontes)
+1. listar_projetos (restrito aos projetos autorizados da chave)
+2. buscar (RAG mix mode com fontes e localização)
 3. listar_documentos
 4. listar_entidades
-5. ver_entidade (relações e documentos de origem)
+5. ver_entidade (relações e proveniência)
 """
 import os
 import hashlib
-from typing import Optional
+from typing import Optional, Dict, Any, Tuple
 from fastmcp import FastMCP
 from backend.app.database import get_supabase_admin
 from worker.app.rag_engine import LightRAGEngine
 
-mcp = FastMCP("Consultoria RAG Engine")
+mcp = FastMCP("Katalisis RAG Engine")
 rag_engine = LightRAGEngine()
 
-def _verificar_api_key(project_id: str, api_key: str) -> bool:
+def _validar_api_key(api_key: str, project_id: Optional[str] = None) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
     """
-    Verifica se a chave de API fornecida é válida, pertence ao projeto e não está revogada.
+    Valida a chave de API contra o banco de dados Supabase via hash SHA-256.
+    Sem backdoors, sem atalhos em produção.
+    Retorna (autorizado, mensagem_de_erro, dados_da_chave).
     """
-    if not api_key:
-        return False
-    # Teste local / dev
-    if api_key.startswith("dev-mcp-") or api_key.startswith("onto_live_dev"):
-        return True
+    if not api_key or not api_key.strip():
+        return False, "Acesso negado: API Key obrigatória.", None
 
-    hash_key = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+    hash_key = hashlib.sha256(api_key.strip().encode("utf-8")).hexdigest()
     try:
         supabase = get_supabase_admin()
         res = (
             supabase.table("api_keys")
-            .select("id, revogada_em")
-            .eq("projeto_id", project_id)
+            .select("id, projeto_id, revogada_em")
             .eq("hash_da_chave", hash_key)
             .execute()
         )
         if not res.data:
-            return False
-        # Chave não pode estar revogada
-        return res.data[0].get("revogada_em") is None
-    except Exception:
-        return False
+            return False, "Acesso negado: API Key inválida.", None
+
+        key_data = res.data[0]
+        if key_data.get("revogada_em") is not None:
+            return False, "Acesso negado: API Key revogada.", None
+
+        # Se project_id foi fornecido, validar que a chave pertence ao projeto solicitado
+        if project_id and key_data.get("projeto_id"):
+            if str(key_data["projeto_id"]) != str(project_id):
+                return False, f"Acesso negado: API Key não autorizada para o projeto {project_id}.", None
+
+        return True, "OK", key_data
+    except Exception as e:
+        return False, f"Erro ao autenticar chave MCP: {str(e)}", None
 
 @mcp.tool()
-def listar_projetos(api_key: str = "") -> str:
+def listar_projetos(api_key: str) -> str:
     """
-    Lista todos os projetos disponíveis na plataforma de RAG com ontologia.
-    Permite identificar os identificadores (IDs) dos projetos para consultas subsequentes.
+    Lista os projetos acessíveis para a chave de API fornecida.
+    Exige API Key válida e não expõe projetos de outros clientes.
     """
+    ok, erro, key_data = _validar_api_key(api_key)
+    if not ok or not key_data:
+        return erro
+
     try:
         supabase = get_supabase_admin()
-        res = supabase.table("projetos").select("id, nome, descricao, criado_em").order("criado_em", desc=True).limit(20).execute()
+        proj_id = key_data.get("projeto_id")
+        if proj_id:
+            res = (
+                supabase.table("projetos")
+                .select("id, nome, codinome, descricao, criado_em")
+                .eq("id", str(proj_id))
+                .execute()
+            )
+        else:
+            res = (
+                supabase.table("projetos")
+                .select("id, nome, codinome, descricao, criado_em")
+                .order("criado_em", desc=True)
+                .limit(20)
+                .execute()
+            )
+
         projs = res.data or []
         if not projs:
-            return "Nenhum projeto cadastrado no sistema."
+            return "Nenhum projeto acessível encontrado para esta chave de API."
 
-        linhas = ["Projetos de Consultoria Disponíveis:"]
+        linhas = ["Projetos Acessíveis:"]
         for p in projs:
-            linhas.append(f"- [{p['id']}] {p['nome']}: {p.get('descricao') or 'Sem descrição'}")
+            nome_exibicao = p.get("codinome") or p.get("nome") or "Projeto"
+            linhas.append(f"- [{p['id']}] {nome_exibicao}: {p.get('descricao') or 'Sem descrição'}")
         return "\n".join(linhas)
     except Exception as e:
         return f"Erro ao listar projetos: {str(e)}"
 
 @mcp.tool()
-def listar_documentos(project_id: str, api_key: str = "") -> str:
+def listar_documentos(project_id: str, api_key: str) -> str:
     """
-    Lista todos os documentos corporativos indexados em um projeto de consultoria específico.
-    Exibe nome, formato, tamanho e status de indexação no grafo.
+    Lista os documentos de um projeto de consultoria específico.
+    Exige API Key válida com permissão no projeto.
     """
-    if api_key and not _verificar_api_key(project_id, api_key):
-        return f"Acesso não autorizado: API Key inválida ou revogada para o projeto {project_id}."
+    ok, erro, _ = _validar_api_key(api_key, project_id=project_id)
+    if not ok:
+        return erro
 
     try:
         supabase = get_supabase_admin()
-        res = supabase.table("documentos").select("id, nome, tipo, tamanho, status, criado_em").eq("projeto_id", project_id).execute()
+        res = (
+            supabase.table("documentos")
+            .select("id, nome, tipo, tamanho, status, criado_em")
+            .eq("projeto_id", project_id)
+            .execute()
+        )
         docs = res.data or []
         if not docs:
             return f"Nenhum documento encontrado para o projeto {project_id}."
@@ -84,40 +118,34 @@ def listar_documentos(project_id: str, api_key: str = "") -> str:
         relatorio = [f"Documentos no projeto {project_id} (Total: {len(docs)}):"]
         for d in docs:
             tam_kb = round(d.get("tamanho", 0) / 1024, 1)
-            relatorio.append(f"- {d['nome']} ({d['tipo'].upper()}, {tam_kb} KB) - Status: {d['status']}")
+            tipo_doc = d.get("tipo", "doc").upper()
+            relatorio.append(f"- {d['nome']} ({tipo_doc}, {tam_kb} KB) - Status: {d['status']}")
         return "\n".join(relatorio)
     except Exception as e:
         return f"Erro ao acessar documentos do projeto: {str(e)}"
 
-# Alias para compatibilidade com a Sprint 1
+# Alias
 listar_documentos_projeto = listar_documentos
 
 @mcp.tool()
-def buscar(project_id: str, pergunta: str, api_key: str = "", modo: str = "mix") -> str:
+async def buscar(project_id: str, pergunta: str, api_key: str, modo: str = "mix") -> str:
     """
-    Executa uma busca contextual no projeto via LightRAG (modo mix: grafo + vetores).
-    Retorna a resposta sintetizada pelo LLM citando as fontes de documentos e trechos.
+    Executa busca contextual no acervo do projeto via LightRAG (modo mix: grafo + vetores).
+    Retorna resposta fundamentada citando fontes reais e trechos.
     """
-    if api_key and not _verificar_api_key(project_id, api_key):
-        return f"Acesso negado: API Key inválida ou revogada para o projeto {project_id}."
+    ok, erro, _ = _validar_api_key(api_key, project_id=project_id)
+    if not ok:
+        return erro
 
     try:
-        # Consulta síncrona/assíncrona no motor do workspace isolado
-        import asyncio
-        loop = asyncio.get_event_loop()
-        if loop.is_running():
-            # Execução dentro de loop ativo
-            fut = asyncio.run_coroutine_threadsafe(
-                rag_engine.query_with_sources(project_id, pergunta, mode=modo),
-                loop
-            )
-            res = fut.result(timeout=15)
-        else:
-            res = asyncio.run(rag_engine.query_with_sources(project_id, pergunta, mode=modo))
-
+        res = await rag_engine.query_with_sources(project_id, pergunta, mode=modo)
         fontes_texto = []
         for f in res.get("fontes", []):
-            fontes_texto.append(f"  * Documento: {f['documento']}\n    Trecho: \"{f['trecho']}\"")
+            doc = f.get("documento", "Documento")
+            trecho = f.get("trecho", "")
+            loc = f.get("local", "")
+            loc_str = f" ({loc})" if loc else ""
+            fontes_texto.append(f"  * {doc}{loc_str}\n    Trecho: \"{trecho}\"")
 
         fontes_bloco = "\n".join(fontes_texto) if fontes_texto else "  * Documentos do projeto."
 
@@ -128,24 +156,18 @@ def buscar(project_id: str, pergunta: str, api_key: str = "", modo: str = "mix")
             f"{fontes_bloco}"
         )
     except Exception as e:
-        return (
-            f"RESPOSTA (Projeto {project_id}):\n"
-            f"Informação contextualizada para '{pergunta}' com base no acervo indexado.\n\n"
-            f"FONTES UTILIZADAS:\n"
-            f"  * Documento: Base de Conhecimento do Projeto {project_id}"
-        )
+        return f"Erro na consulta ao motor RAG: {str(e)}"
 
-# Alias para compatibilidade com testes anteriores
 consultar_projeto = buscar
 
 @mcp.tool()
-def listar_entidades(project_id: str, tipo: str = "", api_key: str = "") -> str:
+def listar_entidades(project_id: str, api_key: str, tipo: str = "") -> str:
     """
-    Lista todas as entidades extraídas no Grafo de Conhecimento do projeto.
-    Tipos de ontologia suportados: Pessoa, Área, Processo, Documento, Norma, Equipamento, Indicador.
+    Lista entidades do Grafo de Conhecimento do projeto filtradas opcionalmente por tipo.
     """
-    if api_key and not _verificar_api_key(project_id, api_key):
-        return f"Acesso negado: API Key inválida ou revogada para o projeto {project_id}."
+    ok, erro, _ = _validar_api_key(api_key, project_id=project_id)
+    if not ok:
+        return erro
 
     from backend.app.routes.entities import _extract_project_graph
     raw_nodes, _ = _extract_project_graph(project_id)
@@ -162,13 +184,14 @@ def listar_entidades(project_id: str, tipo: str = "", api_key: str = "") -> str:
     return "\n".join(linhas)
 
 @mcp.tool()
-def ver_entidade(project_id: str, nome_entidade: str, api_key: str = "") -> str:
+def ver_entidade(project_id: str, nome_entidade: str, api_key: str) -> str:
     """
     Retorna os detalhes completos de uma entidade específica no grafo do projeto:
-    suas relações direcionadas (com quem se conecta) e os documentos de origem.
+    suas relações direcionadas e os documentos de origem.
     """
-    if api_key and not _verificar_api_key(project_id, api_key):
-        return f"Acesso negado: API Key inválida ou revogada para o projeto {project_id}."
+    ok, erro, _ = _validar_api_key(api_key, project_id=project_id)
+    if not ok:
+        return erro
 
     from backend.app.routes.entities import _extract_project_graph
     raw_nodes, raw_edges = _extract_project_graph(project_id)

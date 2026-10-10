@@ -17,12 +17,13 @@ class InMemoryRateLimiterMiddleware(BaseHTTPMiddleware):
         self.requests_history: dict[str, list[float]] = defaultdict(list)
 
     def _get_client_identifier(self, request: Request) -> str:
-        # Usa o token ou o IP do cliente
+        # Isola por hash do token completo ou por IP do cliente
         auth = request.headers.get("Authorization")
         if auth and auth.startswith("Bearer "):
-            return auth[:30]
+            import hashlib
+            return f"user_{hashlib.sha256(auth[7:].strip().encode('utf-8')).hexdigest()[:16]}"
         if request.client:
-            return request.client.host
+            return f"ip_{request.client.host}"
         return "unknown"
 
     async def dispatch(self, request: Request, call_next) -> Response:

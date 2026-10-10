@@ -37,12 +37,17 @@ def test_rate_limiter_blocks_abusive_requests():
     headers = {"Authorization": "Bearer token-stress-tester-123"}
     triggered_429 = False
 
-    for _ in range(130):
-        res = client.get("/projects", headers=headers)
-        if res.status_code == 429:
-            triggered_429 = True
-            assert "Limite de requisições excedido" in res.json()["detail"]
-            assert "Retry-After" in res.headers
-            break
+    with patch("backend.app.routes.projects.get_supabase_admin") as mock_sb:
+        mock_client = MagicMock()
+        mock_sb.return_value = mock_client
+        mock_client.table().select().order().limit().execute.return_value.data = []
+
+        for _ in range(130):
+            res = client.get("/projects", headers=headers)
+            if res.status_code == 429:
+                triggered_429 = True
+                assert "Limite de requisições excedido" in res.json()["detail"]
+                assert "Retry-After" in res.headers
+                break
 
     assert triggered_429 is True
