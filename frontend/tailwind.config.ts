@@ -9,14 +9,29 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: "#f0f7ff",
-          100: "#e0effe",
-          500: "#0284c7",
-          600: "#0369a1",
-          700: "#075985",
-          900: "#0c4a6e",
+        katalisis: {
+          navy: "#002735",
+          red: "#C42D3F",
+          "red-hover": "#A5252F",
+          teal: "#005268",
+          coral: "#EA7F5E",
+          lavender: "#8B8AAA",
+          surface: "#F6F6F9",
+          surface2: "#EDEDF3",
+          line: "#E4E4EC",
         },
+        brand: {
+          50: "#FBECEE",
+          100: "#F7D9DC",
+          500: "#C42D3F",
+          600: "#C42D3F",
+          700: "#A5252F",
+          800: "#005268",
+          900: "#002735",
+        },
+      },
+      fontFamily: {
+        sans: ["Montserrat", "Segoe UI", "system-ui", "-apple-system", "sans-serif"],
       },
     },
   },

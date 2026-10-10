@@ -32,12 +32,33 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Rotas de negócio
+from backend.app.routes import (
+    projects,
+    documents,
+    query,
+    api_keys,
+    entities,
+    katalisis_projetos,
+    oportunidades,
+    encerramento,
+    acervo,
+    estudio,
+)
+
+# Rotas legado e utilitários
 app.include_router(projects.router)
 app.include_router(documents.router)
 app.include_router(query.router)
 app.include_router(api_keys.router)
 app.include_router(entities.router)
+
+# Rotas oficiais da Plataforma Katalisis (disponíveis diretamente e via /api/v1)
+for prefix in ["", "/api/v1"]:
+    app.include_router(katalisis_projetos.router, prefix=prefix)
+    app.include_router(oportunidades.router, prefix=prefix)
+    app.include_router(encerramento.router, prefix=prefix)
+    app.include_router(acervo.router, prefix=prefix)
+    app.include_router(estudio.router, prefix=prefix)
 
 @app.get("/health", tags=["Sistema"])
 def health_check():

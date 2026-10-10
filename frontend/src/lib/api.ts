@@ -195,3 +195,78 @@ export async function fetchGraphVisualization(projectId: string) {
   if (!res.ok) throw new Error("Falha ao carregar visualização do grafo");
   return res.json();
 }
+
+export const api = {
+  async get(path: string) {
+    const headers = await getAuthHeaders();
+    const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+    const res = await fetch(url, {
+      headers: { ...headers, "Content-Type": "application/json" },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "Erro na requisição" }));
+      throw new Error(err.detail || "Erro na requisição");
+    }
+    return res.json();
+  },
+
+  async post(path: string, body?: any) {
+    const headers = await getAuthHeaders();
+    const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "Erro na requisição" }));
+      throw new Error(err.detail || "Erro na requisição");
+    }
+    return res.json();
+  },
+
+  async put(path: string, body?: any) {
+    const headers = await getAuthHeaders();
+    const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+    const res = await fetch(url, {
+      method: "PUT",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "Erro na requisição" }));
+      throw new Error(err.detail || "Erro na requisição");
+    }
+    return res.json();
+  },
+
+  async patch(path: string, body?: any) {
+    const headers = await getAuthHeaders();
+    const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+    const res = await fetch(url, {
+      method: "PATCH",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "Erro na requisição" }));
+      throw new Error(err.detail || "Erro na requisição");
+    }
+    return res.json();
+  },
+
+  async delete(path: string) {
+    const headers = await getAuthHeaders();
+    const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+    const res = await fetch(url, {
+      method: "DELETE",
+      headers: { ...headers, "Content-Type": "application/json" },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: "Erro na requisição" }));
+      throw new Error(err.detail || "Erro na requisição");
+    }
+    return res.json();
+  },
+};
+

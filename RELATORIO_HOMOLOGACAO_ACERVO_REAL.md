@@ -1,6 +1,6 @@
 # Relatório Executivo de Homologação com Acervo Real
 
-**Data de Execução**: 09/10/2026 16:49:34  
+**Data de Execução**: 09/10/2026 16:56:06  
 **Projeto de Referência**: `proj-acervo-homologacao-001`  
 **Escopo**: 18 Perguntas de Auditoria, Engenharia, NR-12/13, Suprimentos, Governança e TI  
 **Motor RAG**: LightRAG (HKUDS) em modo `mix` (Ontologia em Grafo Neo4j + Vetores PgVector)  

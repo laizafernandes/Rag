@@ -24,10 +24,10 @@ class LightRAGEngine:
             with open(self.ontology_path, "r", encoding="utf-8") as f:
                 data = yaml.safe_load(f)
                 types = [item["name"] for item in data.get("entity_types", [])]
-                return types or ["Pessoa", "Área", "Processo", "Documento", "Norma", "Equipamento", "Indicador"]
+                return types or ["Cliente", "Setor", "Tema", "Natureza", "Método", "Entregável", "Recomendação", "Indicador", "Concorrente"]
         except Exception as e:
             logger.warning(f"Não foi possível carregar ontology.yaml ({e}). Usando lista padrão.")
-            return ["Pessoa", "Área", "Processo", "Documento", "Norma", "Equipamento", "Indicador"]
+            return ["Cliente", "Setor", "Tema", "Natureza", "Método", "Entregável", "Recomendação", "Indicador", "Concorrente"]
 
     def _build_entity_prompt(self) -> str:
         """Constrói as diretrizes de prompt para forçar a extração de entidades pré-definidas."""
@@ -93,10 +93,14 @@ class LightRAGEngine:
     async def index_document(self, project_id: str, text_content: str, doc_id: Optional[str] = None, doc_name: Optional[str] = None):
         """Indexa o conteúdo de texto no grafo de conhecimento do projeto."""
         rag = self.get_or_create_rag(project_id)
+        # Injeta a diretriz ontológica Katalisis no conteúdo para forçar a extração correta
+        guideline = self._build_entity_prompt()
+        prompt_enriched = f"[DIRETRIZ DE ONTOLOGIA KATALISIS: {guideline}]\n\n{text_content}"
+
         if hasattr(rag, "ainsert"):
-            await rag.ainsert(text_content)
+            await rag.ainsert(prompt_enriched)
         elif hasattr(rag, "insert"):
-            rag.insert(text_content)
+            rag.insert(prompt_enriched)
         else:
             await rag.mock_insert(text_content, doc_id=doc_id, doc_name=doc_name)
 

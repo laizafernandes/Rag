@@ -6,8 +6,8 @@ class Settings(BaseSettings):
 
     # Supabase
     SUPABASE_URL: str = "http://localhost:54321"
-    SUPABASE_ANON_KEY: str = "anon-key-placeholder"
-    SUPABASE_SERVICE_ROLE_KEY: str = "service-role-key-placeholder"
+    SUPABASE_ANON_KEY: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlhdCI6MTYwMDAwMDAwMH0.placeholder"
+    SUPABASE_SERVICE_ROLE_KEY: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxNjAwMDAwMDAwfQ.placeholder"
     STORAGE_BUCKET_NAME: str = "documentos"
 
     # PostgreSQL (Direct connection for LightRAG storages)

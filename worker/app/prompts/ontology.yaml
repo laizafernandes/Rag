@@ -1,38 +1,46 @@
-# Configuração de Ontologia RAG - Tipos de Entidade Fixos
-# Utilizado para direcionar a extração do LightRAG estritamente aos conceitos do domínio da consultoria
+# Configuração de Ontologia RAG - Tipos de Entidade Fixos (Katalisis Consultoria Estratégica)
+# Utilizado para direcionar a extração estritamente aos conceitos de projetos de consultoria estratégica
 
 entity_types:
-  - name: "Pessoa"
-    description: "Indivíduos, colaboradores, líderes de projetos, especialistas ou autores citados nos documentos."
-    examples: ["Ana Silva", "Carlos Souza", "Auditor Líder"]
+  - name: "Cliente"
+    description: "Empresa ou organização cliente analisada ou assessorada (mantida anonimizada no acervo)."
+    examples: ["Grande Distribuidora de Combustíveis", "Multinacional Agroindustrial", "Rede Varejista"]
 
-  - name: "Área"
-    description: "Departamentos, setores, unidades de negócio, equipes ou divisões organizacionais."
-    examples: ["Engenharia", "Recursos Humanos", "Operações", "Qualidade"]
+  - name: "Setor"
+    description: "Indústria, setor da economia ou vertical de negócio."
+    examples: ["Energia & Infra", "Agronegócio", "Varejo & Consumo", "Saúde & Farma", "Serviços Financeiros"]
 
-  - name: "Processo"
-    description: "Procedimentos operacionais, fluxos de trabalho, rotinas, metodologias ou práticas de negócio."
-    examples: ["Gestão de Mudanças", "Manutenção Preventiva", "Auditoria Interna", "Onboarding"]
+  - name: "Tema"
+    description: "Desafio estratégico, tese de investimento, hipótese ou pergunta de negócio investigada."
+    examples: ["Entrada no Mercado de Biometano", "Precificação Dinâmica", "Expansão de PDVs", "Descarbonização"]
 
-  - name: "Documento"
-    description: "Manuais, relatórios, atas, políticas, contratos ou formulários mencionados."
-    examples: ["Manual de Qualidade v2", "POP-001", "Relatório de Sustentabilidade"]
+  - name: "Natureza"
+    description: "Natureza e disciplina do trabalho de consultoria estratégica."
+    examples: ["Tamanho de Mercado", "Pricing & Eficiência Comercial", "Go-to-market", "Diagnóstico Operacional"]
 
-  - name: "Norma"
-    description: "Regulamentações, legislações, padrões técnicos ou normas do setor regulatório."
-    examples: ["ISO 9001", "ISO 27001", "NR-12", "LGPD"]
+  - name: "Método"
+    description: "Metodologia estruturada, técnica analítica ou fonte primária/secundária empregada."
+    examples: ["Entrevistas Primárias", "Outside-in", "Árvore de Hipóteses", "Modelagem Top-down SIDRA", "Curva de Elasticidade"]
 
-  - name: "Equipamento"
-    description: "Maquinários, ferramentas técnicas, servidores, sistemas ou ativos físicos/lógicos."
-    examples: ["Caldeira B4", "Servidor Dell R740", "Torno CNC"]
+  - name: "Entregável"
+    description: "Artefato entregue ao cliente, relatório final, deck executivo ou modelo financeiro."
+    examples: ["Deck Executivo", "Modelo Financeiro de Payback", "Guia de Implementação", "Manual de Políticas de Preço"]
+
+  - name: "Recomendação"
+    description: "Direcionamento estratégico, recomendação tática ou decisão aprovada pelo conselho/diretoria."
+    examples: ["Aprovação de CAPEX de R$ 180M", "Fechamento de 22 lojas deficitárias", "Clusterização de clientes em 4 faixas"]
 
   - name: "Indicador"
-    description: "Métricas de desempenho (KPIs), metas, taxas, índices ou parâmetros quantitativos."
-    examples: ["MTBF", "OEE", "Taxa de Turnover", "NPS"]
+    description: "Métricas financeiras e operacionais de impacto (KPIs, EBITDA, Market Share, Payback)."
+    examples: ["Margem EBITDA (+3.5 p.p.)", "Payback em 4,2 anos", "Market Share Alvo 18%", "Economia de R$ 45M em Giro"]
 
-# Prompt customizado para o LightRAG forçar estritamente os tipos acima
+  - name: "Concorrente"
+    description: "Players de mercado, concorrentes diretos, entrantes ou benchmarks da cadeia de valor."
+    examples: ["Raízen", "Vibra Energia", "Ipiranga", "Rede São Paulo"]
+
+# Diretrizes para extração estruturada
 extraction_guidelines: |
-  Extraia APENAS entidades que pertençam estritamente aos seguintes tipos:
-  [Pessoa, Área, Processo, Documento, Norma, Equipamento, Indicador].
-  Descarte qualquer entidade que não se encaixe com precisão em um desses tipos pré-definidos.
-  Não crie novos tipos de entidade.
+  Extraia APENAS entidades que pertençam estritamente aos seguintes conceitos da Katalisis:
+  [Cliente, Setor, Tema, Natureza, Método, Entregável, Recomendação, Indicador, Concorrente].
+  Descarte termos genéricos ou que fujam desses 9 tipos pré-aprovados de consultoria estratégica.
+  Nunca invente tipos adicionais.

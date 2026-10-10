@@ -4,7 +4,7 @@ from worker.app.rag_engine import LightRAGEngine
 @pytest.mark.asyncio
 async def test_load_ontology_entities():
     engine = LightRAGEngine()
-    expected = ["Pessoa", "Área", "Processo", "Documento", "Norma", "Equipamento", "Indicador"]
+    expected = ["Cliente", "Setor", "Tema", "Natureza", "Método", "Entregável", "Recomendação", "Indicador", "Concorrente"]
     for entity in expected:
         assert entity in engine.entity_types
 

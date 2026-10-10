@@ -16,12 +16,14 @@ import {
   Key,
   Layers,
   HelpCircle,
+  ShieldAlert,
 } from "lucide-react";
 import FileUploader from "@/components/FileUploader";
 import DocumentList, { DocumentItem } from "@/components/DocumentList";
 import GraphVisualizer from "@/components/GraphVisualizer";
 import EntityExplorer from "@/components/EntityExplorer";
 import ApiKeyManager from "@/components/ApiKeyManager";
+import EncerramentoPanel from "@/components/EncerramentoPanel";
 import {
   fetchProject,
   fetchDocuments,
@@ -30,7 +32,7 @@ import {
   deleteDocument,
 } from "@/lib/api";
 
-type TabType = "docs" | "query" | "graph" | "mcp";
+type TabType = "docs" | "query" | "graph" | "mcp" | "encerramento";
 
 export default function ProjectDetailsPage() {
   const params = useParams();
@@ -122,6 +124,7 @@ export default function ProjectDetailsPage() {
     { id: "query", label: "Consulta RAG", icon: Sparkles },
     { id: "graph", label: "Grafo & Ontologia", icon: Share2 },
     { id: "mcp", label: "Chaves MCP (Claude)", icon: Key },
+    { id: "encerramento", label: "Encerramento & Acervo (Líder)", icon: ShieldAlert },
   ];
 
   return (
@@ -319,6 +322,11 @@ export default function ProjectDetailsPage() {
         {/* ABA 4: CHAVES MCP */}
         {activeTab === "mcp" && (
           <ApiKeyManager projectId={projectId} />
+        )}
+
+        {/* ABA 5: ENCERRAMENTO & CURADORIA (LÍDER) */}
+        {activeTab === "encerramento" && (
+          <EncerramentoPanel projectId={projectId} />
         )}
       </div>
     </div>
