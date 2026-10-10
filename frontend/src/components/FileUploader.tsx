@@ -51,12 +51,12 @@ export default function FileUploader({ projectId, onUploadSuccess }: FileUploade
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-      <h3 className="text-base font-semibold text-slate-900 mb-2 flex items-center space-x-2">
-        <FileText className="w-5 h-5 text-brand-600" />
+    <div className="bg-surface rounded-xl border border-border p-6 shadow-sm">
+      <h3 className="text-base font-semibold text-text-primary mb-2 flex items-center space-x-2">
+        <FileText className="w-5 h-5 text-brand-navy-700" />
         <span>Upload de Documentos do Projeto</span>
       </h3>
-      <p className="text-xs text-slate-500 mb-4">
+      <p className="text-xs text-text-secondary mb-4">
         Formatos aceitos: PDF, DOCX, PPTX, TXT, MD e Áudio/Vídeo (MP3, WAV, M4A, MP4 via Whisper). Limite de 50 MB por arquivo.
       </p>
 
@@ -74,8 +74,8 @@ export default function FileUploader({ projectId, onUploadSuccess }: FileUploade
         onClick={() => fileInputRef.current?.click()}
         className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition flex flex-col items-center justify-center space-y-3 ${
           isDragging
-            ? "border-brand-500 bg-brand-50"
-            : "border-slate-300 hover:border-slate-400 bg-slate-50/50"
+            ? "border-brand-navy-700 bg-tag-bg"
+            : "border-border hover:border-brand-navy-700 bg-tag-bg/30"
         }`}
       >
         <input
@@ -87,34 +87,34 @@ export default function FileUploader({ projectId, onUploadSuccess }: FileUploade
         />
         {uploading ? (
           <div className="flex flex-col items-center space-y-2">
-            <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
-            <span className="text-sm font-medium text-slate-700">Enviando e registrando no storage...</span>
+            <Loader2 className="w-8 h-8 text-brand-navy-700 animate-spin" />
+            <span className="text-sm font-medium text-text-primary">Enviando e registrando no storage...</span>
           </div>
         ) : (
           <>
-            <div className="p-3 bg-white rounded-full shadow-sm border border-slate-200">
-              <Upload className="w-6 h-6 text-slate-600" />
+            <div className="p-3 bg-surface rounded-full shadow-sm border border-border">
+              <Upload className="w-6 h-6 text-text-secondary" />
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-800">
+              <p className="text-sm font-medium text-text-primary">
                 Arraste um documento ou arquivo de áudio/vídeo aqui
               </p>
-              <p className="text-xs text-slate-500 mt-1">PDF, DOCX, PPTX, TXT, MD, MP3, WAV, MP4</p>
+              <p className="text-xs text-text-secondary mt-1">PDF, DOCX, PPTX, TXT, MD, MP3, WAV, MP4</p>
             </div>
           </>
         )}
       </div>
 
       {error && (
-        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center space-x-2 text-sm text-red-700">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+        <div className="mt-4 p-3 bg-tag-bg border border-border rounded-lg flex items-center space-x-2 text-sm text-text-primary">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 text-brand-red" />
           <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center space-x-2 text-sm text-emerald-800">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+        <div className="mt-4 p-3 bg-tag-bg border border-border rounded-lg flex items-center space-x-2 text-sm text-success">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-success" />
           <span>{successMsg}</span>
         </div>
       )}

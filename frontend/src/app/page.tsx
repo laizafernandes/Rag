@@ -116,18 +116,18 @@ export default function PainelPage() {
   return (
     <div className="space-y-8 py-6">
       {/* Top Banner */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#E4E4EC] pb-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-black tracking-widest text-[#C42D3F] uppercase bg-[#FBECEE] px-2.5 py-0.5 rounded-full">
+            <span className="text-[10px] font-black tracking-widest text-brand-navy-700 uppercase bg-tag-bg px-2.5 py-0.5 rounded-full">
               MÉTODO OUTSIDE-IN
             </span>
-            <span className="text-xs text-[#5F5E7C]">• Teste de Hipóteses & Evidências Diretas</span>
+            <span className="text-xs text-text-secondary">• Teste de Hipóteses & Evidências Diretas</span>
           </div>
-          <h1 className="text-3xl font-light text-[#002735] tracking-tight mt-1">
+          <h1 className="text-3xl font-light text-text-primary tracking-tight mt-1">
             Painel da Firma
           </h1>
-          <p className="text-sm text-[#5F5E7C] mt-1">
+          <p className="text-sm text-text-secondary mt-1">
             Métricas agregadas da Katalisis, projetos em andamento e inteligência sobre mais de 1.000 projetos.
           </p>
         </div>
@@ -135,14 +135,14 @@ export default function PainelPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/funil"
-            className="px-4 py-2 rounded-full border border-[#CFCFDB] text-xs font-bold text-[#002735] hover:border-[#005268] transition flex items-center gap-2"
+            className="px-4 py-2 rounded-full border border-border text-xs font-bold text-text-primary hover:border-brand-navy-700 transition flex items-center gap-2"
           >
-            <KanbanSquare className="w-3.5 h-3.5 text-[#C42D3F]" />
+            <KanbanSquare className="w-3.5 h-3.5 text-text-secondary" />
             <span>Funil de Propostas</span>
           </Link>
           <Link
             href="/projects"
-            className="px-5 py-2 rounded-full bg-[#C42D3F] hover:bg-[#A5252F] text-xs font-bold text-white uppercase tracking-wider transition shadow flex items-center gap-2"
+            className="px-5 py-2 rounded-full bg-brand-red hover:bg-brand-red-hover text-xs font-bold text-white uppercase tracking-wider transition shadow flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Projeto</span>
@@ -152,54 +152,54 @@ export default function PainelPage() {
 
       {/* Métricas Agregadas */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-[#E4E4EC] shadow-sm">
-          <span className="text-[10px] font-black uppercase tracking-wider text-[#5F5E7C]">
+        <div className="bg-surface p-5 rounded-2xl border border-border shadow-sm">
+          <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary">
             Em Andamento
           </span>
-          <div className="text-3xl font-normal text-[#002735] mt-2 num">
+          <div className="text-3xl font-normal text-text-primary mt-2 tabular-nums">
             {resumo.projetos_em_andamento}
           </div>
-          <span className="text-xs text-[#005268] font-medium flex items-center gap-1 mt-1">
-            <Building2 className="w-3.5 h-3.5" />
+          <span className="text-xs text-text-secondary font-medium flex items-center gap-1 mt-1">
+            <Building2 className="w-3.5 h-3.5 text-text-secondary" />
             {resumo.meus_projetos_count} na sua equipe
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E4E4EC] shadow-sm">
-          <span className="text-[10px] font-black uppercase tracking-wider text-[#5F5E7C]">
+        <div className="bg-surface p-5 rounded-2xl border border-border shadow-sm">
+          <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary">
             Funil Comercial
           </span>
-          <div className="text-3xl font-normal text-[#002735] mt-2 num">
+          <div className="text-3xl font-normal text-text-primary mt-2 tabular-nums">
             {resumo.oportunidades_no_funil}
           </div>
-          <span className="text-xs text-[#EA7F5E] font-medium flex items-center gap-1 mt-1">
-            <TrendingUp className="w-3.5 h-3.5" />
+          <span className="text-xs text-text-secondary font-medium flex items-center gap-1 mt-1">
+            <TrendingUp className="w-3.5 h-3.5 text-text-secondary" />
             R$ 4.2M em pipeline
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E4E4EC] shadow-sm">
-          <span className="text-[10px] font-black uppercase tracking-wider text-[#5F5E7C]">
+        <div className="bg-surface p-5 rounded-2xl border border-border shadow-sm">
+          <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary">
             Acervo Histórico
           </span>
-          <div className="text-3xl font-normal text-[#002735] mt-2 num">
+          <div className="text-3xl font-normal text-text-primary mt-2 tabular-nums">
             {resumo.acervo_projetos_total.toLocaleString("pt-BR")}
           </div>
-          <span className="text-xs text-[#1F7A55] font-medium flex items-center gap-1 mt-1">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+          <span className="text-xs text-text-secondary font-medium flex items-center gap-1 mt-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-text-secondary" />
             100% Curado & Anonimizado
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E4E4EC] shadow-sm">
-          <span className="text-[10px] font-black uppercase tracking-wider text-[#5F5E7C]">
+        <div className="bg-surface p-5 rounded-2xl border border-border shadow-sm">
+          <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary">
             Consultores Ativos
           </span>
-          <div className="text-3xl font-normal text-[#002735] mt-2 num">
+          <div className="text-3xl font-normal text-text-primary mt-2 tabular-nums">
             {resumo.consultores_ativos}
           </div>
-          <span className="text-xs text-[#8B8AAA] font-medium flex items-center gap-1 mt-1">
-            <Users className="w-3.5 h-3.5" />
+          <span className="text-xs text-text-secondary font-medium flex items-center gap-1 mt-1">
+            <Users className="w-3.5 h-3.5 text-text-secondary" />
             São Paulo & Projetos Brasil
           </span>
         </div>
@@ -209,14 +209,14 @@ export default function PainelPage() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-normal text-[#002735]">Projetos Ativos da Firma</h2>
-            <p className="text-xs text-[#5F5E7C]">
+            <h2 className="text-xl font-normal text-text-primary">Projetos Ativos da Firma</h2>
+            <p className="text-xs text-text-secondary">
               Membros acessam a área de trabalho completa. Não membros visualizam metadados restritos.
             </p>
           </div>
           <Link
             href="/projects"
-            className="text-xs font-bold text-[#C42D3F] hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-brand-navy-700 hover:underline flex items-center gap-1"
           >
             <span>Ver Meus Projetos</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -227,10 +227,10 @@ export default function PainelPage() {
           {projetos.map((proj) => (
             <div
               key={proj.id}
-              className={`p-5 rounded-2xl border transition shadow-sm bg-white ${
+              className={`p-5 rounded-2xl border transition shadow-sm bg-surface ${
                 proj.is_membro
-                  ? "border-[#E4E4EC] hover:border-[#005268]"
-                  : "border-dashed border-slate-300 bg-slate-50/50"
+                  ? "border-border hover:border-brand-navy-700"
+                  : "border-dashed border-border bg-surface"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
@@ -239,26 +239,26 @@ export default function PainelPage() {
                     <span
                       className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                         proj.is_membro
-                          ? "bg-[#E3EFF3] text-[#005268]"
-                          : "bg-slate-200 text-slate-600"
+                          ? "bg-tag-bg text-brand-navy-700"
+                          : "bg-tag-bg text-text-muted"
                       }`}
                     >
                       {proj.codinome}
                     </span>
-                    <span className="text-[11px] text-[#5F5E7C]">• {proj.setor}</span>
+                    <span className="text-[11px] text-text-secondary">• {proj.setor}</span>
                   </div>
 
                   {proj.is_membro ? (
                     <div>
-                      <h3 className="text-base font-semibold text-[#002735]">
+                      <h3 className="text-base font-semibold text-text-primary">
                         {proj.titulo}
                       </h3>
-                      <p className="text-xs text-[#005268] font-medium">{proj.cliente}</p>
+                      <p className="text-xs text-brand-navy-700 font-medium">{proj.cliente}</p>
                     </div>
                   ) : (
                     <div className="py-1">
-                      <div className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                        <Lock className="w-3.5 h-3.5 text-slate-400" />
+                      <div className="inline-flex items-center gap-1.5 text-xs text-text-muted font-medium">
+                        <Lock className="w-3.5 h-3.5 text-text-muted" />
                         <span>Área de trabalho restrita aos membros da equipe</span>
                       </div>
                     </div>
@@ -268,7 +268,7 @@ export default function PainelPage() {
                 {proj.is_membro && (
                   <Link
                     href={`/projects/${proj.id}`}
-                    className="p-2 rounded-full hover:bg-slate-100 text-[#005268] transition"
+                    className="p-2 rounded-full hover:bg-tag-bg text-brand-navy-700 transition"
                     title="Abrir Área de Trabalho"
                   >
                     <ArrowRight className="w-4 h-4" />
@@ -276,15 +276,15 @@ export default function PainelPage() {
                 )}
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#E4E4EC] flex items-center justify-between text-xs text-[#5F5E7C]">
+              <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-text-secondary">
                 <div>
-                  <span className="font-semibold text-[#002735]">Líder:</span> {proj.lider_nome}
+                  <span className="font-semibold text-text-primary">Líder:</span> {proj.lider_nome}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span>{proj.progresso}%</span>
-                  <div className="w-16 h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <span className="tabular-nums">{proj.progresso}%</span>
+                  <div className="w-16 h-2 rounded-full bg-border overflow-hidden">
                     <div
-                      className="h-full bg-[#005268] rounded-full"
+                      className="h-full bg-brand-navy-700 rounded-full"
                       style={{ width: `${proj.progresso}%` }}
                     />
                   </div>
@@ -297,48 +297,48 @@ export default function PainelPage() {
 
       {/* Inteligência & Acervo Atalhos */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
-        <div className="bg-[#002735] text-white p-6 rounded-2xl shadow space-y-4">
+        <div className="bg-brand-navy text-white p-6 rounded-2xl shadow space-y-4 border border-border">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-[#EA7F5E]">
+            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white/80">
               <Search className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-lg font-normal text-white">Consulta ao Acervo Histórico</h3>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-white/70">
                 Mais de 1.000 projetos passados com fontes citadas slide a slide.
               </p>
             </div>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-xs text-white/70 leading-relaxed">
             Faça perguntas em linguagem natural sobre metodologias, benchmarks de mercado e estruturas de entregáveis aprovados em projetos anteriores.
           </p>
           <Link
             href="/acervo"
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white bg-[#C42D3F] hover:bg-[#A5252F] px-4 py-2 rounded-full transition"
+            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white bg-brand-navy-700 hover:bg-white/10 px-4 py-2 rounded-full transition"
           >
             <span>Consultar Acervo</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-[#E4E4EC] shadow-sm space-y-4">
+        <div className="bg-surface p-6 rounded-2xl border border-border shadow-sm space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#E3EFF3] flex items-center justify-center text-[#005268]">
+            <div className="w-10 h-10 rounded-xl bg-tag-bg flex items-center justify-center text-brand-navy-700">
               <Network className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-normal text-[#002735]">Grafo de Projetos</h3>
-              <p className="text-xs text-[#5F5E7C]">
+              <h3 className="text-lg font-normal text-text-primary">Grafo de Projetos</h3>
+              <p className="text-xs text-text-secondary">
                 Matriz consolidada Setor × Natureza do Trabalho da Katalisis.
               </p>
             </div>
           </div>
-          <p className="text-xs text-[#5F5E7C] leading-relaxed">
+          <p className="text-xs text-text-secondary leading-relaxed">
             Explore visualmente as interseções de atuação da firma entre setores (Energia, Agro, Varejo, Farma) e naturezas (Pricing, Tamanho de Mercado, Go-to-market).
           </p>
           <Link
             href="/grafo"
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#002735] border border-[#005268] hover:bg-[#E3EFF3] px-4 py-2 rounded-full transition"
+            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-primary border border-border hover:bg-tag-bg px-4 py-2 rounded-full transition"
           >
             <span>Explorar Matriz</span>
             <ArrowRight className="w-3.5 h-3.5" />

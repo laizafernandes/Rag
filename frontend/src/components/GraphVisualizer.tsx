@@ -32,16 +32,16 @@ interface GraphEdge {
 }
 
 const TYPE_COLORS: Record<string, { bg: string; border: string; text: string; fill: string }> = {
-  Pessoa: { bg: "bg-blue-100", border: "border-blue-500", text: "text-blue-800", fill: "#3B82F6" },
-  Área: { bg: "bg-purple-100", border: "border-purple-500", text: "text-purple-800", fill: "#8B5CF6" },
-  Processo: { bg: "bg-amber-100", border: "border-amber-500", text: "text-amber-800", fill: "#F59E0B" },
-  Documento: { bg: "bg-slate-100", border: "border-slate-500", text: "text-slate-800", fill: "#64748B" },
-  Norma: { bg: "bg-red-100", border: "border-red-500", text: "text-red-800", fill: "#EF4444" },
-  Equipamento: { bg: "bg-emerald-100", border: "border-emerald-500", text: "text-emerald-800", fill: "#10B981" },
-  Indicador: { bg: "bg-cyan-100", border: "border-cyan-500", text: "text-cyan-800", fill: "#06B6D4" },
+  Pessoa: { bg: "bg-tag-bg", border: "border-border", text: "text-brand-navy-700", fill: "#1B3A4B" },
+  Área: { bg: "bg-tag-bg", border: "border-border", text: "text-brand-navy", fill: "#0E2230" },
+  Processo: { bg: "bg-tag-bg", border: "border-border", text: "text-text-secondary", fill: "#5B6670" },
+  Documento: { bg: "bg-tag-bg", border: "border-border", text: "text-text-muted", fill: "#8A939B" },
+  Norma: { bg: "bg-tag-bg", border: "border-border", text: "text-text-primary", fill: "#14212B" },
+  Equipamento: { bg: "bg-tag-bg", border: "border-border", text: "text-success", fill: "#2F6B4F" },
+  Indicador: { bg: "bg-tag-bg", border: "border-border", text: "text-warning", fill: "#A86A1F" },
 };
 
-const DEFAULT_COLOR = { bg: "bg-slate-100", border: "border-slate-400", text: "text-slate-700", fill: "#6B7280" };
+const DEFAULT_COLOR = { bg: "bg-tag-bg", border: "border-border", text: "text-text-secondary", fill: "#5B6670" };
 
 export default function GraphVisualizer({ projectId }: { projectId: string }) {
   const [nodes, setNodes] = useState<GraphNode[]>([]);
@@ -151,16 +151,16 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+    <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
       {/* Barra Superior com Controles */}
-      <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50">
+      <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-4 bg-tag-bg/40">
         <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 rounded-lg bg-brand-50 border border-brand-100 flex items-center justify-center">
-            <Share2 className="w-4 h-4 text-brand-600" />
+          <div className="w-8 h-8 rounded-lg bg-tag-bg border border-border flex items-center justify-center">
+            <Share2 className="w-4 h-4 text-brand-navy-700" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Grafo de Conhecimento e Ontologia</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-sm font-semibold text-text-primary">Grafo de Conhecimento e Ontologia</h3>
+            <p className="text-xs text-text-secondary tabular-nums">
               {nodes.length} entidades • {edges.length} relações extraídas
             </p>
           </div>
@@ -168,11 +168,11 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
 
         {/* Filtro por tipo de entidade */}
         <div className="flex items-center space-x-2">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
+          <Filter className="w-3.5 h-3.5 text-text-muted" />
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-slate-700 font-medium focus:ring-1 focus:ring-brand-500"
+            className="text-xs border border-border rounded-lg px-2.5 py-1.5 bg-surface text-text-primary font-medium focus:outline-none focus:border-brand-navy-700"
           >
             <option value="Todos">Todos os Tipos ({nodes.length})</option>
             {Object.keys(TYPE_COLORS).map((t) => {
@@ -186,24 +186,24 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
           </select>
 
           {/* Botões de Zoom */}
-          <div className="flex items-center border border-slate-200 rounded-lg bg-white overflow-hidden ml-2">
+          <div className="flex items-center border border-border rounded-lg bg-surface overflow-hidden ml-2">
             <button
               onClick={() => setZoom((z) => Math.min(z + 0.2, 2.5))}
-              className="p-1.5 hover:bg-slate-50 text-slate-600 transition"
+              className="p-1.5 hover:bg-tag-bg text-text-secondary transition"
               title="Aumentar Zoom"
             >
               <ZoomIn className="w-4 h-4" />
             </button>
             <button
               onClick={() => setZoom((z) => Math.max(z - 0.2, 0.4))}
-              className="p-1.5 hover:bg-slate-50 text-slate-600 border-l border-slate-200 transition"
+              className="p-1.5 hover:bg-tag-bg text-text-secondary border-l border-border transition"
               title="Diminuir Zoom"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
             <button
               onClick={handleReset}
-              className="p-1.5 hover:bg-slate-50 text-slate-600 border-l border-slate-200 transition"
+              className="p-1.5 hover:bg-tag-bg text-text-secondary border-l border-border transition"
               title="Centralizar Grafo"
             >
               <RotateCcw className="w-4 h-4" />
@@ -213,8 +213,8 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
       </div>
 
       {/* Legenda de Tipos */}
-      <div className="px-4 py-2 border-b border-slate-100 bg-white flex flex-wrap items-center gap-2 text-[11px]">
-        <span className="text-slate-400 font-medium mr-1">Ontologia:</span>
+      <div className="px-4 py-2 border-b border-border bg-surface flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="text-text-muted font-medium mr-1">Ontologia:</span>
         {Object.entries(TYPE_COLORS).map(([type, color]) => (
           <span
             key={type}
@@ -232,18 +232,18 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
-        className="relative w-full h-[540px] bg-slate-900/95 overflow-hidden select-none cursor-grab active:cursor-grabbing"
+        className="relative w-full h-[540px] bg-brand-navy overflow-hidden select-none cursor-grab active:cursor-grabbing"
       >
         {loading ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 space-y-2">
-            <Loader2 className="w-8 h-8 animate-spin text-brand-500" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-text-muted space-y-2">
+            <Loader2 className="w-8 h-8 animate-spin text-white" />
             <span className="text-xs font-medium">Carregando nós e relações do Neo4j...</span>
           </div>
         ) : nodes.length === 0 ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-6 text-center">
-            <Share2 className="w-10 h-10 text-slate-600 mb-2 stroke-1" />
-            <p className="text-sm font-medium text-slate-300">Nenhuma entidade indexada no grafo</p>
-            <p className="text-xs text-slate-500 max-w-sm mt-1">
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-text-muted p-6 text-center">
+            <Share2 className="w-10 h-10 text-text-muted mb-2 stroke-1" />
+            <p className="text-sm font-medium text-white">Nenhuma entidade indexada no grafo</p>
+            <p className="text-xs text-text-muted max-w-sm mt-1">
               Faça upload de documentos no projeto para que o Docling e o LightRAG extraiam as entidades e relações ontológicas.
             </p>
           </div>
@@ -266,7 +266,7 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#5B6670" />
               </marker>
               <marker
                 id="arrow-active"
@@ -277,7 +277,7 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#38BDF8" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#FAF9F7" />
               </marker>
             </defs>
 
@@ -301,17 +301,17 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
                       y1={sourceNode.y}
                       x2={targetNode.x}
                       y2={targetNode.y}
-                      stroke={isConnected ? "#38BDF8" : "#334155"}
+                      stroke={isConnected ? "#FAF9F7" : "#5B6670"}
                       strokeWidth={isConnected ? 2.5 : 1.2}
                       strokeDasharray={isConnected ? "none" : "3,3"}
                       markerEnd={isConnected ? "url(#arrow-active)" : "url(#arrow)"}
-                      opacity={selectedNode ? (isConnected ? 1 : 0.15) : 0.75}
+                      opacity={selectedNode ? (isConnected ? 1 : 0.15) : 0.65}
                     />
                     {/* Rótulo da Relação */}
                     <text
                       x={midX}
                       y={midY - 4}
-                      fill={isConnected ? "#BAE6FD" : "#94A3B8"}
+                      fill={isConnected ? "#FAF9F7" : "#8A939B"}
                       fontSize={isConnected ? "10" : "8"}
                       fontWeight={isConnected ? "600" : "normal"}
                       textAnchor="middle"
@@ -351,7 +351,7 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
                       <circle
                         r="26"
                         fill="none"
-                        stroke="#38BDF8"
+                        stroke="#FAF9F7"
                         strokeWidth="2.5"
                         strokeDasharray="4,4"
                         className="animate-spin"
@@ -361,7 +361,7 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
                     <circle
                       r={isSelected ? "18" : "14"}
                       fill={colors.fill}
-                      stroke={isSelected ? "#FFFFFF" : "#1E293B"}
+                      stroke={isSelected ? "#FFFFFF" : "#0E2230"}
                       strokeWidth={isSelected ? 3 : 2}
                       className="hover:scale-110 transition-transform"
                     />
@@ -369,7 +369,7 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
                     {/* Rótulo do Nó */}
                     <text
                       y={isSelected ? 28 : 24}
-                      fill={isSelected ? "#F8FAFC" : "#CBD5E1"}
+                      fill={isSelected ? "#FFFFFF" : "#FAF9F7"}
                       fontSize={isSelected ? "11" : "10"}
                       fontWeight={isSelected ? "700" : "500"}
                       textAnchor="middle"
@@ -386,7 +386,7 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
 
         {/* Painel Flutuante de Detalhes da Entidade Selecionada */}
         {selectedNode && (
-          <div className="absolute top-4 right-4 w-80 bg-white/95 backdrop-blur rounded-xl border border-slate-200 shadow-xl p-4 text-xs space-y-3 pointer-events-auto">
+          <div className="absolute top-4 right-4 w-80 bg-surface/95 backdrop-blur rounded-xl border border-border shadow-xl p-4 text-xs space-y-3 pointer-events-auto">
             <div className="flex items-start justify-between">
               <div>
                 <span
@@ -396,21 +396,21 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
                 >
                   {selectedNode.type}
                 </span>
-                <h4 className="text-sm font-bold text-slate-900">{selectedNode.label}</h4>
+                <h4 className="text-sm font-bold text-text-primary">{selectedNode.label}</h4>
               </div>
               <button
                 onClick={() => setSelectedNode(null)}
-                className="text-slate-400 hover:text-slate-600 font-bold text-sm px-1"
+                className="text-text-muted hover:text-text-primary font-bold text-sm px-1"
               >
                 ✕
               </button>
             </div>
 
             {/* Relações Diretas */}
-            <div className="space-y-1.5 pt-2 border-t border-slate-100">
-              <span className="font-semibold text-slate-700 flex items-center space-x-1 text-[11px]">
-                <Share2 className="w-3 h-3 text-brand-600" />
-                <span>Relações no Grafo ({connectedEdges.length}):</span>
+            <div className="space-y-1.5 pt-2 border-t border-border">
+              <span className="font-semibold text-text-secondary flex items-center space-x-1 text-[11px]">
+                <Share2 className="w-3 h-3 text-brand-navy-700" />
+                <span className="tabular-nums">Relações no Grafo ({connectedEdges.length}):</span>
               </span>
               <div className="max-h-32 overflow-y-auto space-y-1 pr-1">
                 {connectedEdges.map((e, idx) => {
@@ -421,10 +421,10 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
                   return (
                     <div
                       key={idx}
-                      className="p-1.5 rounded bg-slate-50 border border-slate-100 text-[10px] flex items-center justify-between text-slate-600"
+                      className="p-1.5 rounded bg-tag-bg/50 border border-border text-[10px] flex items-center justify-between text-text-secondary"
                     >
-                      <span className="font-semibold text-brand-700">{e.label}</span>
-                      <span className="text-slate-500 truncate max-w-[140px] text-right">
+                      <span className="font-semibold text-brand-navy-700">{e.label}</span>
+                      <span className="text-text-muted truncate max-w-[140px] text-right">
                         {isSource ? `→ ${otherLabel}` : `← ${otherLabel}`}
                       </span>
                     </div>
@@ -435,16 +435,16 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
 
             {/* Documentos de Origem */}
             {selectedNode.docs && selectedNode.docs.length > 0 && (
-              <div className="space-y-1 pt-2 border-t border-slate-100">
-                <span className="font-semibold text-slate-700 flex items-center space-x-1 text-[11px]">
-                  <BookOpen className="w-3 h-3 text-slate-500" />
+              <div className="space-y-1 pt-2 border-t border-border">
+                <span className="font-semibold text-text-secondary flex items-center space-x-1 text-[11px]">
+                  <BookOpen className="w-3 h-3 text-text-muted" />
                   <span>Documentos de Origem:</span>
                 </span>
                 <div className="flex flex-wrap gap-1">
                   {selectedNode.docs.map((doc, idx) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-mono border border-slate-200"
+                      className="px-2 py-0.5 bg-tag-bg text-text-secondary rounded text-[10px] font-mono border border-border"
                     >
                       {doc}
                     </span>

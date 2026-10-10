@@ -1,13 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,900;1,400&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 15, 23, 42;
-  --background-rgb: 248, 250, 252;
+  --background: #FAF9F7;
+  --surface: #FFFFFF;
+  --border: #E4E1DC;
+  --text-primary: #14212B;
+  --text-secondary: #5B6670;
+  --text-muted: #8A939B;
+  --tag-bg: #EEF0F1;
+  --brand-navy: #0E2230;
+  --brand-navy-700: #1B3A4B;
+  --brand-red: #B5343C;
+  --brand-red-hover: #9A2B32;
+  --success: #2F6B4F;
+  --warning: #A86A1F;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: rgb(var(--background-rgb));
+  color: var(--text-primary);
+  background-color: var(--background);
+  font-family: 'Montserrat', sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+/* Tipografia de dados numéricos */
+.tabular-nums, .num, [data-numeric="tabular"] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }

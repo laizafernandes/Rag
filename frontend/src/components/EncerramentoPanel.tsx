@@ -147,14 +147,14 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
 
   if (publicado) {
     return (
-      <div className="bg-[#E4F2EB] border border-[#1F7A55]/30 rounded-2xl p-8 text-center space-y-4">
-        <div className="w-12 h-12 bg-[#1F7A55] text-white rounded-full flex items-center justify-center mx-auto shadow">
+      <div className="bg-tag-bg border border-success/30 rounded-2xl p-8 text-center space-y-4">
+        <div className="w-12 h-12 bg-success text-white rounded-full flex items-center justify-center mx-auto shadow">
           <CheckCircle className="w-6 h-6" />
         </div>
-        <h3 className="text-xl font-bold text-[#1F7A55]">
+        <h3 className="text-xl font-bold text-success">
           Projeto Encerrado e Publicado no Acervo da Katalisis!
         </h3>
-        <p className="text-sm text-slate-700 max-w-lg mx-auto">
+        <p className="text-sm text-text-secondary max-w-lg mx-auto">
           Os documentos aprovados foram indexados no acervo com cliente 100% anonimizado.
           A trilha de auditoria e conformidade LGPD foi registrada com sucesso.
         </p>
@@ -164,28 +164,28 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#FBECEE] border border-[#C42D3F]/20 p-5 rounded-2xl space-y-2">
-        <div className="flex items-center gap-2 text-[#C42D3F]">
+      <div className="bg-tag-bg border border-border p-5 rounded-2xl space-y-2">
+        <div className="flex items-center gap-2 text-brand-navy-700">
           <ShieldAlert className="w-5 h-5 flex-shrink-0" />
           <h3 className="text-sm font-bold uppercase tracking-wider">
             Regra Crítica de Governança Katalisis
           </h3>
         </div>
-        <p className="text-xs text-[#5F5E7C] leading-relaxed">
+        <p className="text-xs text-text-secondary leading-relaxed">
           Nenhum material entra no acervo compartilhado sem aprovação do líder.
           Escolha arquivo por arquivo o que vai para o acervo, o que vai anonimizado e o que fica restrito à área de trabalho.
         </p>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold">
+        <div className="p-4 bg-tag-bg border border-border text-text-primary rounded-xl text-xs font-semibold">
           {error}
         </div>
       )}
 
       {/* Lista de Decisões de Curadoria */}
-      <div className="bg-white rounded-2xl border border-[#E4E4EC] p-6 shadow-sm space-y-4">
-        <h4 className="text-base font-semibold text-[#002735]">
+      <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm space-y-4">
+        <h4 className="text-base font-semibold text-text-primary">
           Arquivos do Projeto e Decisões de Curadoria
         </h4>
 
@@ -193,13 +193,13 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
           {docs.map((doc) => (
             <div
               key={doc.id}
-              className="p-4 rounded-xl border border-slate-200 hover:border-slate-300 transition space-y-3"
+              className="p-4 rounded-xl border border-border hover:border-brand-navy-700/30 transition space-y-3"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#005268]" />
-                  <span className="text-xs font-bold text-[#002735]">{doc.nome}</span>
-                  <span className="text-[10px] text-slate-400">({doc.tamanho_kb} KB)</span>
+                  <FileText className="w-4 h-4 text-brand-navy-700" />
+                  <span className="text-xs font-bold text-text-primary">{doc.nome}</span>
+                  <span className="text-[10px] text-text-muted tabular-nums">({doc.tamanho_kb} KB)</span>
                 </div>
 
                 {/* Seletor Vai / Anon / Não */}
@@ -209,8 +209,8 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
                     onClick={() => handleMudarDecisao(doc.id, "vai")}
                     className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider transition ${
                       doc.decisao === "vai"
-                        ? "bg-[#1F7A55] text-white shadow-sm"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        ? "bg-success text-white shadow-sm"
+                        : "bg-tag-bg text-text-secondary hover:text-text-primary"
                     }`}
                   >
                     Vai
@@ -220,8 +220,8 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
                     onClick={() => handleMudarDecisao(doc.id, "anon")}
                     className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider transition ${
                       doc.decisao === "anon"
-                        ? "bg-[#005268] text-white shadow-sm"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        ? "bg-brand-navy-700 text-white shadow-sm"
+                        : "bg-tag-bg text-text-secondary hover:text-text-primary"
                     }`}
                   >
                     Anonimizar
@@ -231,8 +231,8 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
                     onClick={() => handleMudarDecisao(doc.id, "nao")}
                     className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider transition ${
                       doc.decisao === "nao"
-                        ? "bg-[#C42D3F] text-white shadow-sm"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        ? "bg-brand-navy text-white shadow-sm"
+                        : "bg-tag-bg text-text-secondary hover:text-text-primary"
                     }`}
                   >
                     Não vai
@@ -241,9 +241,9 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
               </div>
 
               {doc.alertas_sensibilidade && (
-                <div className="bg-[#F6F6F9] p-3 rounded-lg text-xs text-[#5F5E7C] space-y-1">
-                  <div className="flex items-center gap-1 font-semibold text-[#002735]">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#EA7F5E]" />
+                <div className="bg-tag-bg p-3 rounded-lg text-xs text-text-secondary space-y-1">
+                  <div className="flex items-center gap-1 font-semibold text-text-primary">
+                    <AlertTriangle className="w-3.5 h-3.5 text-warning" />
                     <span>Diagnóstico de Sensibilidade:</span>
                   </div>
                   <p>{doc.alertas_sensibilidade.recomendacao}</p>
@@ -255,58 +255,58 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
       </div>
 
       {/* Ficha de Publicação no Acervo */}
-      <div className="bg-white rounded-2xl border border-[#E4E4EC] p-6 shadow-sm space-y-4">
-        <h4 className="text-base font-semibold text-[#002735]">
+      <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm space-y-4">
+        <h4 className="text-base font-semibold text-text-primary">
           Ficha do Projeto para o Acervo (Pública para a Firma)
         </h4>
 
         <div className="grid grid-cols-1 gap-4 text-xs">
           <div>
-            <label className="font-bold text-[#002735] block mb-1">
+            <label className="font-bold text-text-primary block mb-1">
               Cliente Anonimizado (Obrigatório):
             </label>
             <input
               type="text"
               value={clienteAnonimizado}
               onChange={(e) => setClienteAnonimizado(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2.5 focus:outline-none focus:border-[#005268]"
+              className="w-full border border-border rounded-lg p-2.5 bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand-navy-700"
               placeholder="Ex.: Distribuidora de Combustíveis (Grande Porte, Sudeste)"
             />
           </div>
 
           <div>
-            <label className="font-bold text-[#002735] block mb-1">
+            <label className="font-bold text-text-primary block mb-1">
               Pergunta Estratégica de Negócio:
             </label>
             <textarea
               value={perguntaNegocio}
               onChange={(e) => setPerguntaNegocio(e.target.value)}
               rows={2}
-              className="w-full border border-slate-300 rounded-lg p-2.5 focus:outline-none focus:border-[#005268] resize-none"
+              className="w-full border border-border rounded-lg p-2.5 bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand-navy-700 resize-none"
             />
           </div>
 
           <div>
-            <label className="font-bold text-[#002735] block mb-1">
+            <label className="font-bold text-text-primary block mb-1">
               Resultado Alcançado & Impacto:
             </label>
             <textarea
               value={resultado}
               onChange={(e) => setResultado(e.target.value)}
               rows={2}
-              className="w-full border border-slate-300 rounded-lg p-2.5 focus:outline-none focus:border-[#005268] resize-none"
+              className="w-full border border-border rounded-lg p-2.5 bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand-navy-700 resize-none"
             />
           </div>
 
           <div>
-            <label className="font-bold text-[#002735] block mb-1">
+            <label className="font-bold text-text-primary block mb-1">
               Métodos e Fontes Empregadas (separados por vírgula):
             </label>
             <input
               type="text"
               value={metodos}
               onChange={(e) => setMetodos(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2.5 focus:outline-none focus:border-[#005268]"
+              className="w-full border border-border rounded-lg p-2.5 bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand-navy-700"
             />
           </div>
         </div>
@@ -316,7 +316,7 @@ export default function EncerramentoPanel({ projectId }: EncerramentoPanelProps)
             type="button"
             onClick={handlePublicarNoAcervo}
             disabled={publicando}
-            className="px-6 py-2.5 rounded-full bg-[#C42D3F] hover:bg-[#A5252F] text-white text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow"
+            className="px-6 py-2.5 rounded-full bg-brand-navy hover:bg-brand-navy-700 text-white text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{publicando ? "Publicando..." : "Confirmar Encerramento e Publicar"}</span>

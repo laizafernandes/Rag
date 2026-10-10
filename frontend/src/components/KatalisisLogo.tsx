@@ -15,7 +15,7 @@ interface KatalisisLogoProps {
 export function KatalisisSymbol({
   className = "",
   size = 28,
-  color = "#C42D3F",
+  color = "#B5343C",
 }: {
   className?: string;
   size?: number;
@@ -48,7 +48,7 @@ export function KatalisisSymbol({
 export default function KatalisisLogo({
   className = "",
   size = 24,
-  color = "#C42D3F",
+  color = "#B5343C",
   showWordmark = true,
   wordmarkColor = "text-white",
 }: KatalisisLogoProps) {

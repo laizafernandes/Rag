@@ -80,22 +80,22 @@ export default function GrafoPage() {
 
   return (
     <div className="space-y-8 py-6">
-      <div className="border-b border-[#E4E4EC] pb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="border-b border-border pb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <span className="text-[11px] font-black tracking-widest text-[#5F5E7C] uppercase">
+          <span className="text-[11px] font-black tracking-widest text-text-secondary uppercase">
             Topologia do Conhecimento da Firma
           </span>
-          <h1 className="text-3xl font-light text-[#002735] tracking-tight mt-1">
+          <h1 className="text-3xl font-light text-text-primary tracking-tight mt-1">
             Grafo de Projetos: Matriz Setor × Natureza
           </h1>
-          <p className="text-sm text-[#5F5E7C] mt-1">
+          <p className="text-sm text-text-secondary mt-1">
             Visão consolidada das intersecções estratégicas da Katalisis em mais de 1.000 projetos históricos.
           </p>
         </div>
 
-        <div className="bg-white px-4 py-2.5 rounded-2xl border border-[#E4E4EC] text-right shadow-sm">
-          <span className="text-[10px] font-black uppercase text-[#5F5E7C]">Projetos Mapeados</span>
-          <div className="text-2xl font-bold text-[#002735] num">{totalProjetosMapeados}</div>
+        <div className="bg-surface px-4 py-2.5 rounded-2xl border border-border text-right shadow-sm">
+          <span className="text-[10px] font-black uppercase text-text-secondary">Projetos Mapeados</span>
+          <div className="text-2xl font-bold text-text-primary tabular-nums">{totalProjetosMapeados}</div>
         </div>
       </div>
 
@@ -104,31 +104,31 @@ export default function GrafoPage() {
         {itens.map((item, idx) => (
           <div
             key={idx}
-            className="bg-white p-6 rounded-2xl border border-[#E4E4EC] shadow-sm hover:border-[#005268] transition space-y-4"
+            className="bg-surface p-6 rounded-2xl border border-border shadow-sm hover:border-brand-navy-700 transition space-y-4"
           >
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#C42D3F]">
+                <span className="text-[10px] font-black uppercase tracking-wider text-brand-navy-700">
                   {item.setor}
                 </span>
-                <h3 className="text-base font-semibold text-[#002735] mt-1">
+                <h3 className="text-base font-semibold text-text-primary mt-1">
                   {item.natureza}
                 </h3>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-[#E3EFF3] text-[#005268] text-xs font-bold num">
+              <span className="px-2.5 py-1 rounded-full bg-tag-bg text-brand-navy-700 text-xs font-bold tabular-nums">
                 {item.quantidade_projetos} projs
               </span>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#5F5E7C]">
+            <div className="space-y-2 pt-2 border-t border-border">
+              <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary">
                 Exemplos de Atuação Histórica:
               </span>
-              <ul className="space-y-1.5 text-xs text-slate-700">
+              <ul className="space-y-1.5 text-xs text-text-secondary">
                 {item.exemplos_titulos.map((ex, i) => (
                   <li key={i} className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#EA7F5E]" />
-                    <span>{ex}</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-navy-700" />
+                    <span className="text-text-primary">{ex}</span>
                   </li>
                 ))}
               </ul>

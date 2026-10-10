@@ -30,11 +30,11 @@ interface Oportunidade {
 }
 
 const ETAPAS = [
-  { key: "oportunidade", label: "Oportunidade", cor: "bg-slate-100 text-slate-700" },
-  { key: "elaboracao", label: "Elaboração", cor: "bg-[#E3EFF3] text-[#005268]" },
-  { key: "enviada", label: "Enviada", cor: "bg-[#FBF0D9] text-[#8F5B00]" },
-  { key: "negociacao", label: "Negociação", cor: "bg-[#FBECEE] text-[#C42D3F]" },
-  { key: "ganha", label: "Ganha / Projeto", cor: "bg-[#E4F2EB] text-[#1F7A55]" },
+  { key: "oportunidade", label: "Oportunidade", cor: "bg-tag-bg text-text-secondary" },
+  { key: "elaboracao", label: "Elaboração", cor: "bg-tag-bg text-brand-navy-700" },
+  { key: "enviada", label: "Enviada", cor: "bg-tag-bg text-text-primary" },
+  { key: "negociacao", label: "Negociação", cor: "bg-tag-bg text-brand-navy-700" },
+  { key: "ganha", label: "Ganha / Projeto", cor: "bg-tag-bg text-success" },
 ];
 
 export default function FunilPage() {
@@ -132,23 +132,23 @@ export default function FunilPage() {
 
   return (
     <div className="space-y-6 py-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#E4E4EC] pb-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-6">
         <div>
-          <span className="text-[11px] font-black tracking-widest text-[#5F5E7C] uppercase">
+          <span className="text-[11px] font-black tracking-widest text-text-secondary uppercase">
             Comercial & Propostas
           </span>
-          <h1 className="text-3xl font-light text-[#002735] tracking-tight mt-1">
+          <h1 className="text-3xl font-light text-text-primary tracking-tight mt-1">
             Funil de Propostas
           </h1>
-          <p className="text-sm text-[#5F5E7C] mt-1">
+          <p className="text-sm text-text-secondary mt-1">
             Gestão visual Kanban: da oportunidade à proposta no template oficial até a conversão em projeto ativo.
           </p>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <span className="text-[10px] font-black uppercase text-[#5F5E7C]">Total em Pipeline</span>
-            <div className="text-xl font-semibold text-[#002735] num">
+            <span className="text-[10px] font-black uppercase text-text-secondary">Total em Pipeline</span>
+            <div className="text-xl font-semibold text-text-primary tabular-nums">
               {totalPipeline.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
           </div>
@@ -162,14 +162,14 @@ export default function FunilPage() {
           const subtotal = cards.reduce((acc, c) => acc + (c.valor_estimado || 0), 0);
 
           return (
-            <div key={key} className="bg-[#F6F6F9] rounded-2xl p-4 flex flex-col min-w-[240px]">
+            <div key={key} className="bg-tag-bg rounded-2xl p-4 flex flex-col min-w-[240px]">
               <div className="flex items-center justify-between mb-2">
                 <span className={`text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${cor}`}>
                   {label}
                 </span>
-                <span className="text-xs font-bold text-slate-500">{cards.length}</span>
+                <span className="text-xs font-bold text-text-secondary tabular-nums">{cards.length}</span>
               </div>
-              <div className="text-[11px] text-[#5F5E7C] mb-4 num font-medium">
+              <div className="text-[11px] text-text-secondary mb-4 tabular-nums font-medium">
                 {subtotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
               </div>
 
@@ -177,27 +177,27 @@ export default function FunilPage() {
                 {cards.map((op) => (
                   <div
                     key={op.id}
-                    className="bg-white p-4 rounded-xl border border-[#E4E4EC] shadow-sm space-y-3 hover:border-[#005268] transition"
+                    className="bg-surface p-4 rounded-xl border border-border shadow-sm space-y-3 hover:border-brand-navy-700 transition"
                   >
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-[#C42D3F]">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-brand-navy-700">
                           {op.tipo}
                         </span>
-                        <span className="text-[10px] text-slate-400">{op.setor}</span>
+                        <span className="text-[10px] text-text-muted">{op.setor}</span>
                       </div>
-                      <h4 className="text-sm font-semibold text-[#002735] mt-1 leading-snug">
+                      <h4 className="text-sm font-semibold text-text-primary mt-1 leading-snug">
                         {op.cliente}
                       </h4>
-                      <p className="text-xs text-[#005268] font-medium">{op.titulo}</p>
+                      <p className="text-xs text-brand-navy-700 font-medium">{op.titulo}</p>
                     </div>
 
-                    <p className="text-xs text-[#5F5E7C] line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-text-secondary line-clamp-2 leading-relaxed">
                       {op.descricao}
                     </p>
 
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#002735] num">
+                    <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
+                      <span className="font-semibold text-text-primary tabular-nums">
                         {(op.valor_estimado || 0).toLocaleString("pt-BR", {
                           style: "currency",
                           currency: "BRL",
@@ -210,11 +210,11 @@ export default function FunilPage() {
                       {key !== "ganha" ? (
                         <>
                           <div className="flex items-center gap-1">
-                            <span className="text-[10px] text-slate-400">Mover:</span>
+                            <span className="text-[10px] text-text-secondary">Mover:</span>
                             <select
                               value={op.etapa}
                               onChange={(e) => handleMudarEtapa(op.id, e.target.value)}
-                              className="text-xs border border-slate-200 rounded px-1.5 py-0.5 bg-slate-50 text-slate-700"
+                              className="text-xs border border-border rounded px-1.5 py-0.5 bg-surface text-text-primary"
                             >
                               <option value="oportunidade">Oportunidade</option>
                               <option value="elaboracao">Elaboração</option>
@@ -227,23 +227,23 @@ export default function FunilPage() {
                           <button
                             onClick={() => handleCriarProjeto(op)}
                             disabled={loadingId === op.id}
-                            className="w-full text-[11px] font-bold uppercase tracking-wider py-1.5 px-2 rounded-lg bg-[#005268] text-white hover:bg-[#003d4d] transition flex items-center justify-center gap-1 shadow-sm"
+                            className="w-full text-[11px] font-bold uppercase tracking-wider py-1.5 px-2 rounded-lg bg-brand-navy text-white hover:bg-brand-navy-700 transition flex items-center justify-center gap-1 shadow-sm"
                             title="Converte em projeto herdando cliente, escopo e equipe"
                           >
-                            <Sparkles className="w-3 h-3 text-[#EA7F5E]" />
+                            <Sparkles className="w-3 h-3 text-white/80" />
                             <span>{loadingId === op.id ? "Criando..." : "Criar Projeto"}</span>
                           </button>
                         </>
                       ) : (
                         <div className="flex items-center justify-between pt-1">
-                          <span className="text-[11px] font-bold text-[#1F7A55] flex items-center gap-1">
-                            <CheckCircle className="w-3.5 h-3.5" />
+                          <span className="text-[11px] font-bold text-success flex items-center gap-1">
+                            <CheckCircle className="w-3.5 h-3.5 text-success" />
                             <span>Convertido</span>
                           </span>
                           {op.projeto_id && (
                             <Link
                               href={`/projects/${op.projeto_id}`}
-                              className="text-[11px] font-bold text-[#005268] hover:underline flex items-center gap-0.5"
+                              className="text-[11px] font-bold text-brand-navy-700 hover:underline flex items-center gap-0.5"
                             >
                               <span>Abrir</span>
                               <ChevronRight className="w-3 h-3" />

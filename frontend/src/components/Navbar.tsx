@@ -49,12 +49,12 @@ export default function Navbar() {
   ];
 
   return (
-    <nav className="border-b border-[#E4E4EC] bg-[#002735] text-white sticky top-0 z-50 shadow-md">
+    <nav className="border-b border-border bg-brand-navy text-white sticky top-0 z-50 shadow-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <div className="flex items-center space-x-6">
           <Link href="/" className="flex items-center space-x-3 group">
-            <KatalisisLogo size={22} color="#C42D3F" showWordmark={true} wordmarkColor="text-white text-xl" />
-            <span className="text-[10px] font-black uppercase tracking-widest bg-[#005268] text-white px-2 py-0.5 rounded-full border border-[#8FB3BF]/20">
+            <KatalisisLogo size={22} color="#B5343C" showWordmark={true} wordmarkColor="text-white text-xl" />
+            <span className="text-[10px] font-black uppercase tracking-widest bg-tag-bg text-brand-navy-700 px-2 py-0.5 rounded-full">
               OUTSIDE-IN
             </span>
           </Link>
@@ -68,8 +68,8 @@ export default function Navbar() {
                   href={href}
                   className={`text-xs font-semibold px-3.5 py-2 rounded-full transition flex items-center space-x-1.5 ${
                     isActive
-                      ? "bg-[#C42D3F] text-white shadow-sm"
-                      : "text-slate-200 hover:text-white hover:bg-white/10"
+                      ? "bg-brand-navy-700 text-white"
+                      : "text-white/80 hover:text-white hover:bg-white/10"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -84,7 +84,7 @@ export default function Navbar() {
           <Link
             href="/app/index.html"
             target="_blank"
-            className="hidden sm:inline-flex items-center space-x-1 text-xs font-semibold px-3 py-1.5 rounded-full bg-[#005268] text-[#E8EEF1] hover:bg-[#005268]/80 transition border border-white/10"
+            className="hidden sm:inline-flex items-center space-x-1 text-xs font-semibold px-3 py-1.5 rounded-full border border-white/30 text-white hover:bg-white/10 transition"
             title="Abrir Protótipo PWA Standalone"
           >
             <span>PWA Offline</span>
@@ -93,10 +93,10 @@ export default function Navbar() {
 
           {userEmail ? (
             <div className="flex items-center space-x-3">
-              <span className="text-xs text-slate-300 hidden md:inline font-medium">{userEmail}</span>
+              <span className="text-xs text-white/80 hidden md:inline font-medium">{userEmail}</span>
               <button
                 onClick={handleLogout}
-                className="inline-flex items-center space-x-1 text-xs font-bold text-slate-200 hover:text-white px-3 py-1.5 rounded-full hover:bg-white/10 transition"
+                className="inline-flex items-center space-x-1 text-xs font-bold text-white/80 hover:text-white px-3 py-1.5 rounded-full hover:bg-white/10 transition"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Sair</span>
@@ -105,7 +105,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center space-x-1.5 text-xs bg-[#C42D3F] text-white font-bold px-4 py-2 rounded-full hover:bg-[#A5252F] transition shadow"
+              className="inline-flex items-center space-x-1.5 text-xs border border-white/30 text-white font-bold px-4 py-2 rounded-full hover:bg-white/10 transition"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Entrar com Microsoft</span>
