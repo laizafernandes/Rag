@@ -17,6 +17,7 @@ import {
   Layers,
   HelpCircle,
   ShieldAlert,
+  Presentation,
 } from "lucide-react";
 import FileUploader from "@/components/FileUploader";
 import DocumentList, { DocumentItem } from "@/components/DocumentList";
@@ -24,6 +25,7 @@ import GraphVisualizer from "@/components/GraphVisualizer";
 import EntityExplorer from "@/components/EntityExplorer";
 import ApiKeyManager from "@/components/ApiKeyManager";
 import EncerramentoPanel from "@/components/EncerramentoPanel";
+import DeckGeneratorPanel from "@/components/DeckGeneratorPanel";
 import {
   fetchProject,
   fetchDocuments,
@@ -32,7 +34,7 @@ import {
   deleteDocument,
 } from "@/lib/api";
 
-type TabType = "docs" | "query" | "graph" | "mcp" | "encerramento";
+type TabType = "docs" | "query" | "decks" | "graph" | "mcp" | "encerramento";
 
 export default function ProjectDetailsPage() {
   const params = useParams();
@@ -122,6 +124,7 @@ export default function ProjectDetailsPage() {
   const tabs: { id: TabType; label: string; icon: any; count?: number }[] = [
     { id: "docs", label: "Documentos & Ingestão", icon: Files, count: documents.length },
     { id: "query", label: "Consulta RAG", icon: Sparkles },
+    { id: "decks", label: "Decks Executivos (PPTX)", icon: Presentation },
     { id: "graph", label: "Grafo & Ontologia", icon: Share2 },
     { id: "mcp", label: "Chaves MCP (Claude)", icon: Key },
     { id: "encerramento", label: "Encerramento & Acervo (Líder)", icon: ShieldAlert },
@@ -309,6 +312,11 @@ export default function ProjectDetailsPage() {
               </div>
             )}
           </div>
+        )}
+
+        {/* ABA: DECKS EXECUTIVOS (PPTX) */}
+        {activeTab === "decks" && (
+          <DeckGeneratorPanel projectId={projectId} />
         )}
 
         {/* ABA 3: GRAFO & ONTOLOGIA */}

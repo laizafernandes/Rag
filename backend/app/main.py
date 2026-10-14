@@ -43,6 +43,7 @@ from backend.app.routes import (
     encerramento,
     acervo,
     estudio,
+    decks,
 )
 
 # Rotas legado e utilitários
@@ -59,6 +60,7 @@ for prefix in ["", "/api/v1"]:
     app.include_router(encerramento.router, prefix=prefix)
     app.include_router(acervo.router, prefix=prefix)
     app.include_router(estudio.router, prefix=prefix)
+    app.include_router(decks.router, prefix=prefix)
 
 @app.get("/health", tags=["Sistema"])
 def health_check():

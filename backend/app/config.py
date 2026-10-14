@@ -44,6 +44,18 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_MB: int = 50
     RATE_LIMIT_PER_MINUTE: int = 120
 
+    # JEV (TypeSafe AI) - Camada de Decisão Estruturada e Classificação
+    TYPESAFE_AI_API_KEY: Optional[str] = None
+    TYPESAFE_AI_BASE_URL: str = "https://api.typesafe.ai/v1"
+    TYPESAFE_AI_TIMEOUT_SECONDS: float = 8.0
+    TYPESAFE_AI_MAX_RETRIES: int = 2
+    TYPESAFE_AI_MODEL: str = "typesafe-classifier-v1"
+
+    # Apresentações Executivas (PPTX) & Templates Katalisis
+    TEMPLATES_DIR: str = "templates/decks"
+    DECKS_OUTPUT_DIR: str = "storage/decks"
+    MAX_DECK_SLIDES: int = 30
+
     @property
     def MAX_UPLOAD_SIZE_BYTES(self) -> int:
         return self.MAX_UPLOAD_SIZE_MB * 1024 * 1024

@@ -270,3 +270,98 @@ export const api = {
   },
 };
 
+// --- APRESENTAÇÕES EXECUTIVAS (PPTX & JEV) ---
+export async function fetchDeckTemplates() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/templates/decks`, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Falha ao listar templates de apresentações");
+  return res.json();
+}
+
+export async function generateDeck(
+  projectId: string,
+  presentationType: string,
+  options?: { focusAreas?: string[]; customInstructions?: string[] }
+) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks/gerar`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      presentation_type: presentationType,
+      focus_areas: options?.focusAreas,
+      custom_instructions: options?.customInstructions,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha na geração do deck" }));
+    throw new Error(err.detail || "Falha na geração do deck");
+  }
+  return res.json();
+}
+
+export async function fetchProjectDecks(projectId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks`, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Falha ao listar apresentações do projeto");
+  return res.json();
+}
+
+export function getDeckDownloadUrl(projectId: string, deckId: string): string {
+  return `${API_BASE_URL}/projetos/${projectId}/decks/${deckId}/download`;
+}
+
+export async function updateDeckStatus(
+  projectId: string,
+  deckId: string,
+  status: string,
+  notes?: string
+) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks/${deckId}/status`, {
+    method: "PATCH",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ status, notes }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao atualizar status da apresentação" }));
+    throw new Error(err.detail || "Falha ao atualizar status da apresentação");
+  }
+  return res.json();
+}
+
+export async function fetchDeckHistory(projectId: string, deckId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks/${deckId}/historico`, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Falha ao carregar histórico da apresentação");
+  return res.json();
+}
+
+export async function unpublishAcervoProject(projectId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/encerramento/despublicar`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao despublicar projeto do acervo" }));
+    throw new Error(err.detail || "Falha ao despublicar projeto do acervo");
+  }
+  return res.json();
+}
+
+export async function fetchAcervoDocuments(acervoId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/acervo/projetos/${acervoId}/documentos`, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error("Falha ao listar documentos do acervo");
+  return res.json();
+}
+

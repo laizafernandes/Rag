@@ -92,6 +92,35 @@ async def list_acervo_projetos(
         ))
     return resultado
 
+
+@router.get("/projetos/{acervo_id}/documentos")
+async def list_acervo_documentos(
+    acervo_id: UUID,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """
+    Retorna a lista de documentos disponibilizados formalmente no acervo corporativo.
+    Garante que documentos não aprovados na curadoria não apareçam no acervo.
+    """
+    supabase = get_supabase_admin()
+    str_aid = str(acervo_id)
+
+    # Verificar se a ficha existe no acervo
+    acervo_proj = supabase.table("acervo_projetos").select("id, titulo, cliente_anonimizado").eq("id", str_aid).execute()
+    if not acervo_proj.data:
+        raise HTTPException(
+            status_code=404,
+            detail="Ficha de projeto não encontrada no acervo corporativo (pode ter sido despublicada ou não existir)."
+        )
+
+    docs_res = supabase.table("acervo_documentos").select("id, nome, anonimizado").eq("acervo_id", str_aid).execute()
+    return {
+        "acervo_id": str_aid,
+        "projeto_titulo": acervo_proj.data[0]["titulo"],
+        "cliente_anonimizado": acervo_proj.data[0]["cliente_anonimizado"],
+        "documentos_aprovados": docs_res.data or []
+    }
+
 @router.get("/semelhantes", response_model=List[AcervoItemResponse])
 async def get_projetos_semelhantes(
     setor: Optional[str] = Query(None),

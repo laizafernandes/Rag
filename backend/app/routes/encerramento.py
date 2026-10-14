@@ -180,3 +180,50 @@ async def publicar_no_acervo(
         "mensagem": f"Projeto encerrado e publicado no acervo com {aprovados_count} documento(s) aprovados.",
         "acervo_id": acervo_id
     }
+
+
+@router.post("/despublicar")
+async def despublicar_do_acervo(
+    project_id: UUID,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """
+    Retira o projeto e seus documentos do acervo corporativo compartilhado.
+    Apenas o líder ou sócio pode despublicar.
+    Remove indexações de acervo_documentos e acervo_projetos, impedindo recuperação futura no RAG corporativo.
+    """
+    supabase = get_supabase_admin()
+    user_id = current_user["id"]
+    str_pid = str(project_id)
+    check_leader_permission(supabase, str_pid, user_id)
+
+    # 1. Localizar registro no acervo
+    acervo_res = supabase.table("acervo_projetos").select("id").eq("projeto_origem", str_pid).execute()
+    if not acervo_res.data:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Este projeto não possui ficha publicada no acervo da firma."
+        )
+
+    for ac in acervo_res.data:
+        ac_id = ac["id"]
+        # Remover documentos vinculados
+        supabase.table("acervo_documentos").delete().eq("acervo_id", ac_id).execute()
+        # Remover ficha do acervo
+        supabase.table("acervo_projetos").delete().eq("id", ac_id).execute()
+
+    # Reverter status do projeto para 'andamento'
+    supabase.table("projetos").update({"status": "andamento"}).eq("id", str_pid).execute()
+
+    # Trilha de Auditoria
+    supabase.table("auditoria").insert({
+        "usuario_id": user_id,
+        "acao": "despublicacao_acervo",
+        "alvo": f"projeto_{str_pid}",
+        "detalhes": {"projeto_id": str_pid, "status_revertido": "andamento"}
+    }).execute()
+
+    return {
+        "status": "sucesso",
+        "mensagem": "Projeto e documentos despublicados com sucesso do acervo corporativo."
+    }
