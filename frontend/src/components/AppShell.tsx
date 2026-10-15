@@ -41,13 +41,13 @@ export default function AppShell({ children }: AppShellProps) {
           isCollapsed ? "lg:pl-[72px]" : "lg:pl-64"
         }`}
       >
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {children}
         </main>
 
         {/* Rodapé Corporativo Sutil */}
         <footer className="border-t border-border py-4 px-6 text-center text-[11px] text-text-secondary bg-surface/50">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <span>
               Katalisis Inteligência Estratégica • Método Outside-in
             </span>

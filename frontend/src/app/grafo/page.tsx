@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Network, Layers, Sparkles, Building2, BookOpen, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
+import PageHeader from "@/components/ui/PageHeader";
 
 interface GrafoItem {
   setor: string;
@@ -65,8 +65,6 @@ export default function GrafoPage() {
     },
   ]);
 
-  const [loading, setLoading] = useState(false);
-
   useEffect(() => {
     api
       .get("/api/v1/acervo/grafo")
@@ -79,56 +77,54 @@ export default function GrafoPage() {
   const totalProjetosMapeados = itens.reduce((acc, i) => acc + i.quantidade_projetos, 0);
 
   return (
-    <div className="space-y-8 py-6">
-      <div className="border-b border-border pb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <span className="text-[11px] font-black tracking-widest text-text-secondary uppercase">
-            Topologia do Conhecimento da Firma
-          </span>
-          <h1 className="text-3xl font-light text-text-primary tracking-tight mt-1">
-            Grafo de Projetos: Matriz Setor × Natureza
-          </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            Visão consolidada das intersecções estratégicas da Katalisis em mais de 1.000 projetos históricos.
-          </p>
-        </div>
-
-        <div className="bg-surface px-4 py-2.5 rounded-2xl border border-border text-right shadow-sm">
-          <span className="text-[10px] font-black uppercase text-text-secondary">Projetos Mapeados</span>
-          <div className="text-2xl font-bold text-text-primary tabular-nums">{totalProjetosMapeados}</div>
-        </div>
-      </div>
+    <div className="space-y-6">
+      {/* Cabeçalho Unificado com Design System e Alinhamento Preciso */}
+      <PageHeader
+        eyebrow="Topologia do Conhecimento da Firma"
+        title="Grafo de Projetos: Matriz Setor × Natureza"
+        subtitle={`Visão consolidada das intersecções estratégicas da Katalisis em ${totalProjetosMapeados} projetos mapeados.`}
+        metric={{
+          label: "Projetos Mapeados",
+          value: totalProjetosMapeados,
+          subtext: "Matriz Estratégica",
+        }}
+      />
 
       {/* Grid da Matriz de Conhecimento */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-1">
         {itens.map((item, idx) => (
           <div
             key={idx}
-            className="bg-surface p-6 rounded-2xl border border-border shadow-sm hover:border-brand-navy-700 transition space-y-4"
+            className="h-full flex flex-col justify-between bg-surface p-6 rounded-2xl border border-border shadow-sm hover:border-brand-navy-700 hover:shadow-md transition-all duration-150"
           >
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-brand-navy-700">
+            {/* Bloco Superior: Setor, Natureza e Badge de Contagem */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <span className="text-[10px] font-black uppercase tracking-wider text-brand-navy-700 block">
                   {item.setor}
                 </span>
-                <h3 className="text-base font-semibold text-text-primary mt-1">
+                {/* Altura mínima de 3rem (2 linhas) para alinhar horizontalmente a divisória com os cards vizinhos */}
+                <h3 className="text-base font-semibold text-text-primary mt-1 min-h-[3rem] line-clamp-2 leading-snug">
                   {item.natureza}
                 </h3>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-tag-bg text-brand-navy-700 text-xs font-bold tabular-nums">
+
+              {/* Badge de contagem em 1 linha só, flex-shrink-0 e sem quebra */}
+              <span className="whitespace-nowrap flex-shrink-0 px-3 py-1 rounded-full bg-tag-bg text-brand-navy-700 text-xs font-bold tabular-nums border border-border/40">
                 {item.quantidade_projetos} projs
               </span>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-border">
-              <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary">
+            {/* Bloco Inferior: Divisória e Lista de Exemplos Ancorados */}
+            <div className="mt-auto pt-4 border-t border-border space-y-2.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary block">
                 Exemplos de Atuação Histórica:
               </span>
-              <ul className="space-y-1.5 text-xs text-text-secondary">
+              <ul className="space-y-2 text-xs text-text-secondary">
                 {item.exemplos_titulos.map((ex, i) => (
-                  <li key={i} className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-navy-700" />
-                    <span className="text-text-primary">{ex}</span>
+                  <li key={i} className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-navy-700 flex-shrink-0" />
+                    <span className="text-text-primary font-medium line-clamp-1">{ex}</span>
                   </li>
                 ))}
               </ul>

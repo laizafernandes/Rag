@@ -14,6 +14,7 @@ import {
   Layers,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import PageHeader from "@/components/ui/PageHeader";
 
 interface AcervoItem {
   id: string;
@@ -105,19 +106,12 @@ export default function AcervoPage() {
   };
 
   return (
-    <div className="space-y-8 py-6">
-      <div className="border-b border-border pb-6">
-        <span className="text-[11px] font-black tracking-widest text-text-secondary uppercase">
-          Repositório Compartilhado da Firma
-        </span>
-        <h1 className="text-3xl font-light text-text-primary tracking-tight mt-1">
-          Consultar Acervo Histórico
-        </h1>
-        <p className="text-sm text-text-secondary mt-1">
-          Pesquisa de linguagem natural e filtros por ficha cadastral em mais de 1.000 projetos passados da Katalisis.
-          Fontes citadas diretamente com páginas, slides e tabelas.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Repositório Compartilhado da Firma"
+        title="Consultar Acervo Histórico"
+        subtitle="Pesquisa de linguagem natural e filtros por ficha cadastral em mais de 1.000 projetos passados da Katalisis. Fontes citadas diretamente com páginas, slides e tabelas."
+      />
 
       {/* Caixa de Pergunta em Linguagem Natural */}
       <div className="bg-brand-navy rounded-3xl p-6 sm:p-8 text-white shadow-lg space-y-6 border border-border">
