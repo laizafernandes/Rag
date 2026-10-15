@@ -318,7 +318,7 @@ export default function Sidebar({
               </div>
             </Link>
           ) : (
-            <div className="flex items-center gap-3 overflow-hidden">
+            <div className="flex items-center justify-between w-full">
               <Link href="/" className="flex items-center gap-2.5 flex-shrink-0">
                 <KatalisisLogo
                   size={22}
@@ -327,23 +327,27 @@ export default function Sidebar({
                   wordmarkColor="text-white text-xl"
                 />
               </Link>
-              <span className="text-[9px] font-black uppercase tracking-widest bg-white/10 text-white/90 px-2 py-0.5 rounded-full border border-white/10 whitespace-nowrap">
-                OUTSIDE-IN
-              </span>
+              <button
+                onClick={toggleCollapsed}
+                className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition focus:outline-none focus:ring-1 focus:ring-white/30 flex-shrink-0"
+                title="Recolher menu lateral"
+                aria-label="Recolher menu lateral"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
             </div>
           )}
-
-          {!isCollapsed && (
-            <button
-              onClick={toggleCollapsed}
-              className="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition focus:outline-none focus:ring-1 focus:ring-white/30"
-              title="Recolher menu lateral"
-              aria-label="Recolher menu lateral"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-          )}
         </div>
+
+        {/* Faixa com a identificação do Método OUTSIDE-IN (apenas expandida) */}
+        {!isCollapsed && (
+          <div className="px-4 py-2 border-b border-white/5 bg-white/[0.02] flex items-center justify-between">
+            <span className="text-[9px] font-black uppercase tracking-widest bg-white/10 text-white/90 px-2 py-0.5 rounded-full border border-white/10 whitespace-nowrap">
+              MÉTODO OUTSIDE-IN
+            </span>
+            <span className="text-[10px] text-white/40 font-medium">Plataforma</span>
+          </div>
+        )}
 
         {/* Botão de expansão no topo quando recolhida */}
         {isCollapsed && (
