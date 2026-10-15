@@ -148,7 +148,25 @@ export const metadata: Metadata = {
         url: "/splash/apple-splash-1334-750.png",
         media: "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
       },
-      // 13. iPad Pro 13" (M4) / 12.9" (1ª a 6ª ger) / iPad Air 13" (M2)
+      // 13. iPad Pro 13" (M4/M5) - Tandem OLED
+      {
+        url: "/splash/apple-splash-2064-2752.png",
+        media: "(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+      },
+      {
+        url: "/splash/apple-splash-2752-2064.png",
+        media: "(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
+      },
+      // 14. iPad Pro 11" (M4/M5) - Tandem OLED
+      {
+        url: "/splash/apple-splash-1668-2420.png",
+        media: "(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+      },
+      {
+        url: "/splash/apple-splash-2420-1668.png",
+        media: "(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
+      },
+      // 15. iPad Pro 12.9" (1ª a 6ª ger) / iPad Air 13" (M2/M3)
       {
         url: "/splash/apple-splash-2048-2732.png",
         media: "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
@@ -157,16 +175,7 @@ export const metadata: Metadata = {
         url: "/splash/apple-splash-2732-2048.png",
         media: "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
       },
-      // 14. iPad Pro 11" (M4)
-      {
-        url: "/splash/apple-splash-1664-2420.png",
-        media: "(device-width: 832px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
-      },
-      {
-        url: "/splash/apple-splash-2420-1664.png",
-        media: "(device-width: 832px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
-      },
-      // 15. iPad Pro 11" (1ª a 4ª ger) / iPad Air 11" (M2)
+      // 16. iPad Pro 11" (1ª a 4ª ger)
       {
         url: "/splash/apple-splash-1668-2388.png",
         media: "(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
@@ -175,7 +184,7 @@ export const metadata: Metadata = {
         url: "/splash/apple-splash-2388-1668.png",
         media: "(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
       },
-      // 16. iPad 10ª geração / iPad Air (5ª e 4ª ger)
+      // 17. iPad 10ª geração / iPad Air 11" (M2/M3) / iPad Air (5ª e 4ª ger)
       {
         url: "/splash/apple-splash-1640-2360.png",
         media: "(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
@@ -184,7 +193,7 @@ export const metadata: Metadata = {
         url: "/splash/apple-splash-2360-1640.png",
         media: "(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
       },
-      // 17. iPad 9ª, 8ª e 7ª geração (10.2")
+      // 18. iPad 9ª, 8ª e 7ª geração (10.2")
       {
         url: "/splash/apple-splash-1620-2160.png",
         media: "(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
@@ -193,7 +202,7 @@ export const metadata: Metadata = {
         url: "/splash/apple-splash-2160-1620.png",
         media: "(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
       },
-      // 18. iPad mini 7ª ger (A17 Pro) / 6ª geração
+      // 19. iPad mini 7ª ger (A17 Pro) / 6ª geração
       {
         url: "/splash/apple-splash-1488-2266.png",
         media: "(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
@@ -202,7 +211,7 @@ export const metadata: Metadata = {
         url: "/splash/apple-splash-2266-1488.png",
         media: "(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
       },
-      // 19. iPad Pro 10.5" / iPad Air 3ª ger
+      // 20. iPad Pro 10.5" / iPad Air 3ª ger
       {
         url: "/splash/apple-splash-1668-2224.png",
         media: "(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
@@ -211,7 +220,7 @@ export const metadata: Metadata = {
         url: "/splash/apple-splash-2224-1668.png",
         media: "(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
       },
-      // 20. iPad 6ª/5ª ger / Air 2/1 / mini 5/4/3/2 / Pro 9.7"
+      // 21. iPad 6ª/5ª ger / Air 2/1 / mini 5/4/3/2 / Pro 9.7"
       {
         url: "/splash/apple-splash-1536-2048.png",
         media: "(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
@@ -231,7 +240,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className={montserrat.variable}>
-      <body className={`min-h-screen bg-background text-text-primary antialiased font-sans ${montserrat.className}`}>
+      <body className={`min-h-[100dvh] bg-background text-text-primary antialiased font-sans ${montserrat.className}`}>
         <PwaManager />
         <AppShell>{children}</AppShell>
       </body>

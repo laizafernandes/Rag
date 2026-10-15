@@ -232,7 +232,7 @@ export default function GraphVisualizer({ projectId }: { projectId: string }) {
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
-        className="relative w-full h-[540px] bg-brand-navy overflow-hidden select-none cursor-grab active:cursor-grabbing"
+        className="relative w-full h-[52dvh] sm:h-[540px] min-h-[340px] bg-brand-navy overflow-hidden select-none cursor-grab active:cursor-grabbing rounded-xl"
       >
         {loading ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-text-muted space-y-2">

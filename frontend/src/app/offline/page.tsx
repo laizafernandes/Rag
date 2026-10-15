@@ -50,7 +50,7 @@ export default function OfflinePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAF9F7] text-[#14212B] flex flex-col items-center justify-between p-6 sm:p-12 font-sans select-none">
+    <div className="min-h-[100dvh] bg-[#FAF9F7] text-[#14212B] flex flex-col items-center justify-between p-6 sm:p-12 font-sans select-none">
       {/* Topo: Logo Katalisis com símbolo inline SVG puro (zero dependência externa) */}
       <header className="w-full max-w-4xl flex items-center justify-between">
         <div className="flex items-center gap-3">

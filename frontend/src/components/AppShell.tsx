@@ -42,14 +42,14 @@ export default function AppShell({ children }: AppShellProps) {
   // Se for /offline, não renderiza Sidebar, rodapé nem chamadas de autenticação
   if (pathname === "/offline") {
     return (
-      <main className="min-h-screen bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      <main className="min-h-[100dvh] bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         {children}
       </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background text-text-primary flex flex-col font-sans">
+    <div className="min-h-[100dvh] bg-background text-text-primary flex flex-col font-sans">
       {/* Sidebar Lateral (Desktop e Mobile) */}
       <Sidebar
         isCollapsed={isCollapsed}

@@ -185,7 +185,7 @@ async function generate() {
     // 6. iPhone 14 Plus / 13 Pro Max / 12 Pro Max
     { width: 1284, height: 2778, name: "apple-splash-1284-2778.png" },
     { width: 2778, height: 1284, name: "apple-splash-2778-1284.png" },
-    // 7. iPhone 14 / 13 Pro / 13 / 12 Pro / 12
+    // 7. iPhone 16e / 14 / 13 Pro / 13 / 12 Pro / 12
     { width: 1170, height: 2532, name: "apple-splash-1170-2532.png" },
     { width: 2532, height: 1170, name: "apple-splash-2532-1170.png" },
     // 8. iPhone 13 mini / 12 mini / 11 Pro / XS / X
@@ -203,28 +203,31 @@ async function generate() {
     // 12. iPhone SE (2ª e 3ª ger) / 8 / 7 / 6s / 6
     { width: 750, height: 1334, name: "apple-splash-750-1334.png" },
     { width: 1334, height: 750, name: "apple-splash-1334-750.png" },
-    // 13. iPad Pro 13" (M4) / 12.9" (1ª a 6ª ger) / iPad Air 13" (M2)
+    // 13. iPad Pro 13" (M4/M5) - Tandem OLED
+    { width: 2064, height: 2752, name: "apple-splash-2064-2752.png" },
+    { width: 2752, height: 2064, name: "apple-splash-2752-2064.png" },
+    // 14. iPad Pro 11" (M4/M5) - Tandem OLED (834x1210 @2x)
+    { width: 1668, height: 2420, name: "apple-splash-1668-2420.png" },
+    { width: 2420, height: 1668, name: "apple-splash-2420-1668.png" },
+    // 15. iPad Pro 12.9" (1ª a 6ª ger) / iPad Air 13" (M2/M3)
     { width: 2048, height: 2732, name: "apple-splash-2048-2732.png" },
     { width: 2732, height: 2048, name: "apple-splash-2732-2048.png" },
-    // 14. iPad Pro 11" (M4)
-    { width: 1664, height: 2420, name: "apple-splash-1664-2420.png" },
-    { width: 2420, height: 1664, name: "apple-splash-2420-1664.png" },
-    // 15. iPad Pro 11" (1ª a 4ª ger) / iPad Air 11" (M2)
+    // 16. iPad Pro 11" (1ª a 4ª ger)
     { width: 1668, height: 2388, name: "apple-splash-1668-2388.png" },
     { width: 2388, height: 1668, name: "apple-splash-2388-1668.png" },
-    // 16. iPad 10ª geração / iPad Air (5ª e 4ª ger)
+    // 17. iPad 10ª geração / iPad Air 11" (M2/M3) / iPad Air (5ª e 4ª ger)
     { width: 1640, height: 2360, name: "apple-splash-1640-2360.png" },
     { width: 2360, height: 1640, name: "apple-splash-2360-1640.png" },
-    // 17. iPad 9ª, 8ª e 7ª geração (10.2")
+    // 18. iPad 9ª, 8ª e 7ª geração (10.2")
     { width: 1620, height: 2160, name: "apple-splash-1620-2160.png" },
     { width: 2160, height: 1620, name: "apple-splash-2160-1620.png" },
-    // 18. iPad mini 7ª ger (A17 Pro) / 6ª geração
+    // 19. iPad mini 7ª ger (A17 Pro) / 6ª geração
     { width: 1488, height: 2266, name: "apple-splash-1488-2266.png" },
     { width: 2266, height: 1488, name: "apple-splash-2266-1488.png" },
-    // 19. iPad Pro 10.5" / iPad Air 3ª ger
+    // 20. iPad Pro 10.5" / iPad Air 3ª ger
     { width: 1668, height: 2224, name: "apple-splash-1668-2224.png" },
     { width: 2224, height: 1668, name: "apple-splash-2224-1668.png" },
-    // 20. iPad 6ª/5ª ger / Air 2/1 / mini 5/4/3/2 / Pro 9.7"
+    // 21. iPad 6ª/5ª ger / Air 2/1 / mini 5/4/3/2 / Pro 9.7"
     { width: 1536, height: 2048, name: "apple-splash-1536-2048.png" },
     { width: 2048, height: 1536, name: "apple-splash-2048-1536.png" },
   ];

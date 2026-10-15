@@ -165,8 +165,8 @@ export default function ProjectDetailsPage() {
         </div>
       )}
 
-      {/* Barra de Abas */}
-      <div className="flex border-b border-border gap-1 bg-surface px-2 pt-2 rounded-t-xl border-x">
+      {/* Barra de Abas (com rolagem horizontal suave no mobile sem quebra) */}
+      <div className="flex border-b border-border gap-1 bg-surface px-2 pt-2 rounded-t-xl border-x overflow-x-auto scrollbar-none">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -174,7 +174,7 @@ export default function ProjectDetailsPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center space-x-2 px-4 py-3 text-xs font-semibold rounded-t-lg transition border-b-2 -mb-[2px] ${
+              className={`flex items-center space-x-2 px-4 py-3 text-xs font-semibold rounded-t-lg transition border-b-2 -mb-[2px] whitespace-nowrap flex-shrink-0 ${
                 isActive
                   ? "border-brand-navy-700 text-brand-navy-700 bg-tag-bg"
                   : "border-transparent text-text-secondary hover:text-text-primary hover:bg-tag-bg/50"
