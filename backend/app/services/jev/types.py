@@ -40,8 +40,10 @@ class SlideCategory(str, Enum):
     EVIDENCE_METRICS = "EVIDENCE_METRICS"
     WORKPLAN_ROADMAP = "WORKPLAN_ROADMAP"
     RISKS_BLOCKS = "RISKS_BLOCKS"
+    RISK_MATRIX = "RISKS_BLOCKS"
     RECOMMENDATIONS = "RECOMMENDATIONS"
     GOVERNANCE = "GOVERNANCE"
+    FINANCIAL_ANALYSIS = "FINANCIAL_ANALYSIS"
 
 class EvidenceStatus(str, Enum):
     """Classificação de maturidade e solidez de uma hipótese com base em evidências."""

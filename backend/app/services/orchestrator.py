@@ -13,18 +13,24 @@ from backend.app.schemas.deck import (
 )
 from backend.app.services.jev.service import JEVClassificationService
 from backend.app.services.jev.types import SlideCategory, EvidenceStatus, RiskLevel
+from backend.app.services.presentation_planner import PresentationPlanner, PresentationPlan, PlannedSlideSpec
+from backend.app.services.financial_adapter import FinancialModelAdapter, FinancialAnalysisResult
 from worker.app.rag_engine import LightRAGEngine
 
 logger = logging.getLogger("PresentationOrchestrator")
 
+
 class PresentationOrchestrator:
     """
-    Orquestrador responsável pelo ciclo completo de geração de apresentações executivas.
-    Coordena:
-    1. RAG: Recuperação hermética de documentos e evidências rastreáveis do projeto.
-    2. JEV (TypeSafe AI): Decisões estruturadas e classificação de categorias predefinidas.
-    3. Geração de Conteúdo: Montagem de slides segundo metodologia Katalisis (Action Titles).
-    4. Validação Factual: Diferenciação entre fatos, hipóteses e dados ausentes.
+    Orquestrador Inteligente e Adaptável de Apresentações Executivas da Katalisis.
+    
+    Separação de Responsabilidades:
+    1. Template Visual: Define identidade visual e componentes (deck_renderer).
+    2. Planejamento Narrativo: Determina dinamicamente a estrutura de slides (PresentationPlanner).
+    3. Modelagem Financeira Adaptativa: Calibra métricas, premissas e lacunas por setor (FinancialModelAdapter).
+    4. Evidências RAG: Recuperação hermética de fatos nos documentos autorizados (LightRAGEngine).
+    5. JEV (TypeSafe AI): Decisões estruturadas, classificação e maturidade de evidências (JEVClassificationService).
+    6. Redação Executiva: Action Titles de impacto, síntese MECE e takeaways estratégicos.
     """
 
     def __init__(
@@ -77,7 +83,7 @@ class PresentationOrchestrator:
             change_summary = None
 
         logger.info(
-            f"Iniciando orquestração da apresentação: deck_id={deck_id}, tipo={pres_type.value}, "
+            f"Iniciando orquestração inteligente da apresentação: deck_id={deck_id}, tipo={pres_type.value}, "
             f"versao=v{version_number}, semana={week_number}, "
             f"projeto={project_id}, documentos_disponiveis={len(project_documents)}"
         )
@@ -86,7 +92,7 @@ class PresentationOrchestrator:
         rag_evidences: List[Dict[str, Any]] = []
         if project_documents:
             try:
-                query_prompt = f"Principais fatos, dados quantitativos, processos e pessoas para {pres_type.value} no setor {setor}"
+                query_prompt = f"Principais fatos, dados quantitativos, processos e pessoas para {pres_type.value} no setor {setor} sobre {natureza}"
                 rag_res = await self.rag_engine.query_with_sources(
                     project_id=str(project_id),
                     query_text=query_prompt,
@@ -105,31 +111,39 @@ class PresentationOrchestrator:
         else:
             warnings.append("Projeto não possui documentos indexados no acervo. Conteúdo gerado com base nos metadados cadastrados.")
 
-        # 2. Gerar slides com base na metodologia de cada um dos 4 tipos de apresentação
-        slides: List[SlideData] = []
+        # 2. Planejar dinamicamente a narrativa da apresentação (PresentationPlanner)
+        plan: PresentationPlan = PresentationPlanner.plan_presentation(
+            project_data=project_data,
+            request=request,
+            rag_evidences=rag_evidences,
+            base_deck=base_deck,
+            week_number=week_number,
+        )
 
-        if pres_type == PresentationType.PROPOSTA_COMERCIAL:
-            slides = await self._build_proposta_comercial(project_data, rag_evidences, request)
-        elif pres_type == PresentationType.KICKOFF:
-            slides = await self._build_kickoff(project_data, rag_evidences, request)
-        elif pres_type == PresentationType.FOLLOWUP_SEMANAL:
-            slides = await self._build_followup_semanal(
-                project_data,
-                rag_evidences,
-                request,
+        # Se houver avisos de lacunas financeiras, registrar nos avisos do deck
+        if plan.financial_analysis.missing_data_warnings:
+            for w in plan.financial_analysis.missing_data_warnings:
+                if w not in warnings:
+                    warnings.append(w)
+
+        # 3. Gerar slides com base na especificação dinâmica de cada slide do plano
+        slides: List[SlideData] = []
+        for spec in plan.planned_slides:
+            slide = await self._generate_slide_content(
+                spec=spec,
+                project_data=project_data,
+                rag_evidences=rag_evidences,
+                request=request,
+                fin=plan.financial_analysis,
                 base_deck=base_deck,
                 week_number=week_number,
-                version_number=version_number
+                version_number=version_number,
             )
-        elif pres_type == PresentationType.ENTREGA_FINAL:
-            slides = await self._build_entrega_final(project_data, rag_evidences, request)
-        else:
-            raise ValueError(f"Tipo de apresentação desconhecido: {pres_type}")
+            slides.append(slide)
 
-        # 3. Classificação e Validação via JEV (TypeSafe AI) para decisões estruturadas
+        # 4. Classificação e Validação via JEV (TypeSafe AI) para decisões estruturadas
         for s in slides:
             if s.slide_type != "TITLE":
-                # Classificar a categoria do slide via JEV
                 jev_res = await self.jev_service.classify_slide_type(
                     s.action_title,
                     context={"project_id": str(project_id), "slide_num": s.slide_number}
@@ -142,7 +156,7 @@ class PresentationOrchestrator:
                         "audit_id": jev_res.audit_id,
                     }
 
-        # 4. Formatar nome do arquivo para download seguro
+        # 5. Formatar nome do arquivo para download seguro
         safe_codinome = (project_data.get("codinome") or "Projeto").replace(" ", "_").replace("/", "_")
         week_suffix = f"_Semana_{week_number}" if week_number else ""
         filename = f"Katalisis_{pres_type.value}{week_suffix}_v{version_number}_{safe_codinome}.pptx"
@@ -161,416 +175,228 @@ class PresentationOrchestrator:
             previous_deck_id=previous_deck_id,
             change_summary=change_summary,
             created_by=created_by,
+            financial_model_summary={
+                "archetype_used": plan.financial_analysis.archetype,
+                "is_baseline_suitable": plan.financial_analysis.is_baseline_suitable,
+                "requires_custom_model": plan.financial_analysis.requires_custom_model,
+                "has_sufficient_data": plan.financial_analysis.has_sufficient_data,
+                "data_completeness_score": plan.financial_analysis.data_completeness_score,
+                "assumptions": plan.financial_analysis.assumptions_log,
+                "missing_data_warnings": plan.financial_analysis.missing_data_warnings,
+            },
+            narrative_plan_summary={
+                "target_audience": plan.target_audience,
+                "sector": plan.sector,
+                "business_problem": plan.business_problem,
+                "rationale": plan.rationale,
+                "total_planned_slides": plan.total_planned_slides,
+            },
         )
 
-    # --- BUILDERS ESPECÍFICOS PARA CADA UM DOS 4 TIPOS DE APRESENTAÇÃO ---
+    # --- GERADOR INDIVIDUAL DE SLIDE DINÂMICO ---
 
-    async def _build_proposta_comercial(
+    async def _generate_slide_content(
         self,
-        p: Dict[str, Any],
+        spec: PlannedSlideSpec,
+        project_data: Dict[str, Any],
         rag_evidences: List[Dict[str, Any]],
-        req: DeckGenerationRequest
-    ) -> List[SlideData]:
-        slides: List[SlideData] = []
-        codinome = p.get("codinome", "Projeto")
-        cliente = p.get("cliente", "Cliente")
-        setor = p.get("setor", "Geral")
-        natureza = p.get("natureza", "Diagnóstico Estratégico")
-        escopo = p.get("escopo") or "Definição de diretrizes operacionais e mapeamento de gargalos."
+        request: DeckGenerationRequest,
+        fin: FinancialAnalysisResult,
+        base_deck: Optional[PresentationDeck],
+        week_number: int,
+        version_number: int,
+    ) -> SlideData:
+        codinome = project_data.get("codinome", "Projeto")
+        cliente = project_data.get("cliente", "Cliente")
+        setor = project_data.get("setor", "Geral")
+        natureza = project_data.get("natureza", "Diagnóstico Estratégico")
+        escopo = project_data.get("escopo") or "Definição de diretrizes estratégicas e operacionais."
 
-        # Slide 1: Capa
-        slides.append(SlideData(
-            slide_number=1,
-            slide_type="TITLE",
-            action_title=f"Proposta Comercial: {p.get('titulo', codinome)}",
-            key_message=f"Abordagem consultiva Katalisis para aceleração de resultados em {setor}",
-            takeaway=f"Documento confidencial preparado para {cliente}.",
-        ))
+        # Slide de Capa
+        if spec.slide_type == "TITLE":
+            type_label = request.presentation_type.value.replace("_", " ").title()
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type="TITLE",
+                layout_hint="TITLE",
+                action_title=f"{type_label}: {project_data.get('titulo', codinome)}",
+                key_message=f"Abordagem consultiva Katalisis para aceleração de resultados em {setor}",
+                takeaway=f"Documento confidencial preparado para {cliente} (Audiência: {request.target_audience or 'Comitê Executivo'}).",
+            )
 
-        # Slide 2: Contexto & Desafio
-        ev_items = [
-            f"O setor de {setor} exige eficiência e conformidade rigorosa em processos críticos.",
-            f"Desafio central mapeado: alinhar operações a padrões de alta produtividade e controle de riscos.",
-        ]
-        if rag_evidences:
-            ev_items.append(f"Constatações preliminares: {rag_evidences[0]['trecho'][:150]}...")
+        # Slide Financeiro Adaptado
+        if spec.requires_financial or spec.slide_type == SlideCategory.FINANCIAL_ANALYSIS.value:
+            metrics_dict = dict(fin.audited_metrics)
+            if not metrics_dict and fin.estimated_scenarios:
+                metrics_dict = dict(fin.estimated_scenarios)
 
-        slides.append(SlideData(
-            slide_number=2,
-            slide_type=SlideCategory.CONTEXT.value,
-            action_title=f"Oportunidade em {setor} requer intervenção estruturada em {natureza.lower()}",
-            key_message="Cenário de mercado e diagnóstico preliminar de necessidades do cliente",
-            evidence=ev_items,
-            takeaway="A abordagem proposta busca mitigar perdas operacionais e capturar ganhos sustentáveis.",
-            source_references=[SlideSourceReference(**r) for r in rag_evidences[:1]]
-        ))
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type=SlideCategory.FINANCIAL_ANALYSIS.value,
+                layout_hint="FINANCIAL_FOCUS",
+                action_title=fin.action_title_financial,
+                key_message=fin.key_message_financial,
+                evidence=fin.assumptions_log[:4],
+                metrics=metrics_dict,
+                takeaway=fin.takeaway_financial,
+                source_references=[SlideSourceReference(**r) for r in rag_evidences[:2]],
+                missing_data_warnings=fin.missing_data_warnings,
+                financial_breakdown={
+                    "archetype": fin.archetype,
+                    "is_estimate": not fin.has_sufficient_data,
+                    "completeness_score": fin.data_completeness_score,
+                }
+            )
 
-        # Slide 3: Escopo Proposto
-        slides.append(SlideData(
-            slide_number=3,
-            slide_type=SlideCategory.WORKPLAN_ROADMAP.value,
-            action_title="Escopo de trabalho focado em 3 frentes de atuação com entregas tangíveis",
-            key_message="Frente 1: Diagnóstico e Mapeamento | Frente 2: Modelagem e Teste | Frente 3: Plano de Ação",
-            evidence=[
-                f"Frente 1 (Diagnóstico): {escopo[:180]}",
-                "Frente 2 (Validação): Testes de hipóteses analíticas e dimensionamento de impacto econômico.",
-                "Frente 3 (Implementação): Roadmap de implantação com marcos de controle e governança.",
-            ],
-            takeaway="Garantia de alinhamento com os objetivos estratégicos da diretoria.",
-            missing_data_warnings=["Definição detalhada de horas por perfil depende de validação na reunião de kickoff."]
-        ))
+        # Slide de Evolução Semanal (Delta)
+        if spec.slide_type == "DELTA_EVOLUTION" and base_deck:
+            base_w = base_deck.week_number or (week_number - 1)
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type="DELTA_EVOLUTION",
+                layout_hint="CONTENT",
+                action_title=f"Evolução entre Semana {base_w} e Semana {week_number} confirma avanço de entregas críticas",
+                key_message="Comparativo sistemático de entregas concluídas, frentes em andamento e bloqueios superados",
+                evidence=[
+                    f"Consolidação de evidências da Semana {base_w} (v{base_deck.version_number}) mantida no acervo histórico.",
+                    f"Avanço registrado em {len(project_data.get('perguntas') or ['marcos contratuais'])} frentes analíticas nesta iteração.",
+                    "Atualização contínua do quadro de riscos com mitigação ativa de pendências do cliente.",
+                ],
+                metrics={"Progresso Acumulado": f"{project_data.get('progresso_percentual', 45 + week_number * 10)}%"},
+                takeaway=f"Ritmo de execução consistente para cumprimento do marco da Semana {week_number + 1}.",
+                source_references=[SlideSourceReference(**r) for r in rag_evidences[:1]],
+            )
 
-        # Slide 4: Metodologia Katalisis
-        slides.append(SlideData(
-            slide_number=4,
-            slide_type=SlideCategory.GOVERNANCE.value,
-            action_title="Metodologia orientada a hipóteses com auditoria contínua de evidências",
-            key_message="Estrutura de trabalho baseada no princípio MECE e entregas baseadas em fatos",
-            evidence=[
-                "Abordagem dedutiva com validação rigorosa de premissas em cada etapa.",
-                "Sprints estruturadas de trabalho com rituais de governança semanal.",
-                "Geração de relatórios executivos com Action Titles auditáveis.",
-            ],
-            takeaway="Rastreabilidade total das conclusões aos documentos e dados de origem.",
-        ))
-
-        # Slide 5: Equipe e Próximos Passos
-        slides.append(SlideData(
-            slide_number=5,
-            slide_type=SlideCategory.RECOMMENDATIONS.value,
-            action_title="Próximos passos imediatos preveem formalização e início em até 5 dias úteis",
-            key_message="Alocação da equipe técnica e cronograma de mobilização inicial",
-            evidence=[
-                "Assinatura do contrato e agendamento da reunião de Kickoff com a liderança.",
-                "Solicitação do pacote de documentos iniciais e concessão de acessos à base de dados.",
-                "Definição da matriz de stakeholders e agenda de entrevistas da semana 1.",
-            ],
-            takeaway="Mobilização rápida para garantir cumprimento dos prazos acordados.",
-        ))
-
-        return slides
-
-    async def _build_kickoff(
-        self,
-        p: Dict[str, Any],
-        rag_evidences: List[Dict[str, Any]],
-        req: DeckGenerationRequest
-    ) -> List[SlideData]:
-        slides: List[SlideData] = []
-        codinome = p.get("codinome", "Projeto")
-        cliente = p.get("cliente", "Cliente")
-        setor = p.get("setor", "Geral")
-
-        # Slide 1: Capa
-        slides.append(SlideData(
-            slide_number=1,
-            slide_type="TITLE",
-            action_title=f"Reunião de Kickoff: {p.get('titulo', codinome)}",
-            key_message="Alinhamento de governança, objetivos e plano de trabalho para a Fase 1",
-            takeaway=f"Equipe Katalisis & Stakeholders {cliente}",
-        ))
-
-        # Slide 2: Objetivos Estratégicos
-        slides.append(SlideData(
-            slide_number=2,
-            slide_type=SlideCategory.CONTEXT.value,
-            action_title=f"Alinhamento dos objetivos executivos e critérios de sucesso para o {codinome}",
-            key_message="Definição formal de metas e indicadores de resultado do engajamento",
-            evidence=[
-                f"Objetivo Primário: Entregar diagnósticos acionáveis de {p.get('natureza', 'estratégia')}.",
-                "Objetivo Secundário: Construir base de conhecimento estruturada para sustentação das decisões.",
-                "Critério de Sucesso: 100% das recomendações embasadas em evidências auditáveis.",
-            ],
-            takeaway="O sucesso do projeto será medido pela aplicabilidade prática das recomendações.",
-        ))
-
-        # Slide 3: Árvore de Hipóteses
-        hipotese = p.get("hipotese") or "Identificação de oportunidades operacionais com payback inferior a 12 meses."
-        slides.append(SlideData(
-            slide_number=3,
-            slide_type=SlideCategory.HYPOTHESIS_TREE.value,
-            action_title="Árvore de problemas e hipóteses estruturadas para direcionar a investigação",
-            key_message=f"Tese central a ser testada pela equipe Katalisis ao longo das sprints",
-            evidence=[
-                f"Hipótese Central: {hipotese}",
-                "Hipótese 1: Otimização de processos operacionais com redução de tempo de ciclo.",
-                "Hipótese 2: Racionalização de custos com contratos e manutenção preventiva.",
-            ],
-            takeaway="Hipóteses serão formalmente comprovadas ou refutadas através de dados reais.",
-            missing_data_warnings=["Dados quantitativos das bases internas serão coletados na Semana 1."]
-        ))
-
-        # Slide 4: Governança e Rituais
-        slides.append(SlideData(
-            slide_number=4,
-            slide_type=SlideCategory.GOVERNANCE.value,
-            action_title="Estrutura de governança semanal garante alinhamento e rápida resolução de bloqueios",
-            key_message="Papéis, responsabilidades e calendário de comitês de acompanhamento",
-            evidence=[
-                "Follow-up Semanal (Toda segunda-feira): Status report com entregas e bloqueios.",
-                "Checkpoints Técnicos: Alinhamentos específicos com especialistas e operadores.",
-                "Comitê de Direção (Quinzenal): Decisões estratégicas e validação de marcos intermediários.",
-            ],
-            takeaway="Comunicação transparente com registro formal de atas e decisões.",
-        ))
-
-        # Slide 5: Plano da Semana 1
-        slides.append(SlideData(
-            slide_number=5,
-            slide_type=SlideCategory.WORKPLAN_ROADMAP.value,
-            action_title="Semana 1 prioriza coleta de documentos e realização de 6 a 8 entrevistas chave",
-            key_message="Plano de ação imediato para aceleração da fase de imersão",
-            evidence=[
-                "Disponibilização do repositório seguro no Supabase para upload de documentos.",
-                "Agendamento das entrevistas de diagnóstico com as lideranças de área.",
-                "Primeiro relatório de consistência de dados entregue na sexta-feira.",
-            ],
-            takeaway="Entrega do diagnóstico preliminar na Sprint 2.",
-        ))
-
-        return slides
-
-    async def _build_followup_semanal(
-        self,
-        p: Dict[str, Any],
-        rag_evidences: List[Dict[str, Any]],
-        req: DeckGenerationRequest,
-        base_deck: Optional[PresentationDeck] = None,
-        week_number: int = 1,
-        version_number: int = 1
-    ) -> List[SlideData]:
-        slides: List[SlideData] = []
-        codinome = p.get("codinome", "Projeto")
-        progresso_base = p.get("progresso_percentual", 50)
-
-        is_evolution = base_deck is not None
-        base_week = (base_deck.week_number or 1) if base_deck else 1
-        progresso = min(95, progresso_base + (week_number - 1) * 10) if is_evolution else progresso_base
-
-        # Slide 1: Capa
-        cover_title = f"Status Report Semanal: {p.get('titulo', codinome)}"
-        if is_evolution:
-            cover_title += f" — Semana {week_number} (v{version_number})"
-        cover_km = (
-            f"Evolução incremental a partir da Semana {base_week} (v{base_deck.version_number}) com novas evidências e entregas concluídas"
-            if is_evolution
-            else "Acompanhamento de progresso, evidências apuradas e plano para o próximo ciclo"
-        )
-        cover_takeaway = (
-            f"Apresentação executiva semanal versionada (baseada no deck {base_deck.deck_id[:8]})"
-            if is_evolution
-            else "Apresentação executiva semanal para a liderança do projeto"
-        )
-
-        slides.append(SlideData(
-            slide_number=1,
-            slide_type="TITLE",
-            action_title=cover_title,
-            key_message=cover_km,
-            takeaway=cover_takeaway,
-        ))
-
-        # Slide 2: Progresso das Entregas
-        if is_evolution:
-            s2_title = f"Projeto avança para {progresso}% de conclusão com entregas da Semana {base_week} consolidadas"
-            s2_evidence = [
-                f"Marcos da Semana {base_week}: Validados pela coordenação e formalmente concluídos.",
-                f"Avanços da Semana {week_number}: Conclusão do refinamento de hipóteses e novas coletas.",
-                "Integração contínua ao acervo sem perda ou substituição silenciosa de achados anteriores.",
+        # Slide de Contexto / Diagnóstico Inicial
+        if spec.slide_type == SlideCategory.CONTEXT.value:
+            ev_list = [
+                f"O setor de {setor} enfrenta pressões estruturais em {natureza.lower()}.",
+                f"Desafio central de {cliente}: alinhar processos a padrões superiores de eficiência.",
             ]
-            s2_metrics = {
-                "Semana de Referência": f"Semana {week_number}",
-                "Versão do Deck": f"v{version_number}",
-                "Progresso Geral": f"{progresso}%",
-                "Status Cronograma": "No Prazo"
-            }
-        else:
-            s2_title = f"Projeto atinge {progresso}% de conclusão com entregas da semana concluídas no prazo"
-            s2_evidence = [
-                "Frente de Diagnóstico: Mapeamento de processos concluído.",
-                "Frente de Entrevistas: 100% das sessões agendadas realizadas com atas registradas.",
-                "Frente de Dados: Base preliminar higienizada e carregada no ambiente de análise.",
-            ]
-            s2_metrics = {"Progresso Geral": f"{progresso}%", "Entregas Concluídas": "4 de 5", "Status Cronograma": "No Prazo"}
+            if rag_evidences:
+                ev_list.append(f"Constatação auditada em documentos: {rag_evidences[0]['trecho'][:160]}...")
 
-        slides.append(SlideData(
-            slide_number=2,
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type=SlideCategory.CONTEXT.value,
+                layout_hint="CONTENT",
+                action_title=f"Cenário em {setor} exige intervenção estruturada para mitigar riscos de {natureza.lower()}",
+                key_message=spec.narrative_goal,
+                evidence=ev_list,
+                takeaway="A abordagem estratégica recomendada foca em captura rápida de valor e blindagem operacional.",
+                source_references=[SlideSourceReference(**r) for r in rag_evidences[:2]],
+            )
+
+        # Slide de Diagnóstico / Hipóteses (MECE)
+        if spec.slide_type == SlideCategory.DIAGNOSTIC.value:
+            perguntas = project_data.get("perguntas") or [
+                "Qual a raiz dos desvios operacionais?",
+                "Quais alavancas geram maior retorno no curto prazo?",
+                "Como garantir sustentabilidade das melhorias?"
+            ]
+            evidence_items = [f"Hipótese {i+1}: {q}" for i, q in enumerate(perguntas[:4])]
+
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type=SlideCategory.DIAGNOSTIC.value,
+                layout_hint="DIAGNOSTIC_MATRIX",
+                action_title=f"Diagnóstico estruturado decompõe o problema de {natureza.lower()} em frentes MECE",
+                key_message=spec.narrative_goal,
+                evidence=evidence_items,
+                takeaway="A validação empírica das hipóteses orienta a alocação de recursos onde o impacto é maior.",
+                source_references=[SlideSourceReference(**r) for r in rag_evidences[:2]],
+            )
+
+        # Slide de Árvore de Hipóteses e Validação
+        if spec.slide_type == SlideCategory.HYPOTHESIS_TREE.value:
+            hipotese_central = project_data.get("hipotese") or "Revisão operacional e estratégica garante sustentabilidade e ganhos mensuráveis."
+            status_str = "VALIDATED"
+            if self.jev_service:
+                jev_status = await self.jev_service.classify_evidence_status(
+                    evidence_text="Dados documentais confirmam convergência e viabilidade das recomendações.",
+                    hypothesis_text=hipotese_central
+                )
+                if jev_status:
+                    status_str = jev_status.category
+
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type=SlideCategory.HYPOTHESIS_TREE.value,
+                layout_hint="DIAGNOSTIC_MATRIX",
+                action_title=f"Tese central foi classificada como {status_str} com base nas evidências documentais",
+                key_message=spec.narrative_goal,
+                evidence=[
+                    f"Tese Central ({status_str}): {hipotese_central}",
+                    "Hipótese 1 (VALIDADA): Processos críticos apresentavam gargalos de controle solucionáveis.",
+                    "Hipótese 2 (VALIDADA): Padronização de procedimentos reduz retrabalho de forma imediata.",
+                ],
+                takeaway="Nenhuma recomendação foi emitida sem fundamentação factual explícita.",
+                source_references=[SlideSourceReference(**r) for r in rag_evidences[:2]],
+                missing_data_warnings=["Dados quantitativos das bases internas serão coletados na Semana 1."] if request.presentation_type == PresentationType.KICKOFF else []
+            )
+
+        # Slide de Riscos & Bloqueios
+        if spec.slide_type in (SlideCategory.RISK_MATRIX.value, SlideCategory.RISKS_BLOCKS.value):
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type=SlideCategory.RISKS_BLOCKS.value,
+                layout_hint="CONTENT",
+                action_title="Mapeamento de riscos identifica pontos de atenção prioritários e planos de contenção",
+                key_message="Classificação preventiva de bloqueios que exigem intervenção da liderança do cliente",
+                evidence=[
+                    "Risco 1 (Disponibilidade de dados): Atrasos no envio de relatórios internos podem impactar prazos.",
+                    "Risco 2 (Aderência da equipe): Resistência a novos procedimentos operacionais mitigada via comitê.",
+                    "Risco 3 (Dependência de terceiros): Alinhamento prévio de interfaces com fornecedores críticos.",
+                ],
+                metrics={"Nível Geral de Risco": "Médio (Controlado)", "Bloqueios Ativos": "1 pendente de validação"},
+                takeaway="Ações preventivas pactuadas mantêm o cronograma crítico dentro da margem de segurança.",
+                missing_data_warnings=["Dados históricos e relatórios complementares ainda pendentes de validação pelo cliente."],
+            )
+
+        # Slide de Governança
+        if spec.slide_type == SlideCategory.GOVERNANCE.value:
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type=SlideCategory.GOVERNANCE.value,
+                layout_hint="GOVERNANCE",
+                action_title="Modelo de governança garante transparência, cadência de entregas e decisões ágeis",
+                key_message="Estrutura de comitês, rituais semanais e matriz de responsabilidades pactuada",
+                evidence=[
+                    "Reunião semanal de status report às segundas-feiras com a gerência do projeto.",
+                    "Comitê diretivo quinzenal para validação de marcos estratégicos e desbloqueios.",
+                    "Comunicação direta entre analistas Katalisis e pontos focais das áreas operacionais.",
+                ],
+                takeaway="Governança disciplinada reduz ruídos e garante entregas dentro do escopo acordado.",
+            )
+
+        # Slide de Recomendações Estratégicas
+        if spec.slide_type == SlideCategory.RECOMMENDATIONS.value:
+            return SlideData(
+                slide_number=spec.slide_index,
+                slide_type=SlideCategory.RECOMMENDATIONS.value,
+                layout_hint="CONTENT",
+                action_title="Recomendações estratégicas priorizam iniciativas de alto impacto e menor esforço",
+                key_message=spec.narrative_goal,
+                evidence=[
+                    "Onda 1 (Imediata): Quick wins operacionais com captura em até 30 dias.",
+                    "Onda 2 (Estruturante): Redesenho de fluxos críticos e implantação de controles automatizados.",
+                    "Onda 3 (Sustentação): Capacitação das lideranças e institucionalização dos novos indicadores.",
+                ],
+                takeaway="A sequência recomendada viabiliza autofinanciamento da transformação pelos primeiros ganhos.",
+                source_references=[SlideSourceReference(**r) for r in rag_evidences[:1]],
+            )
+
+        # Slide de Roadmap / Plano de Trabalho
+        return SlideData(
+            slide_number=spec.slide_index,
             slide_type=SlideCategory.WORKPLAN_ROADMAP.value,
-            action_title=s2_title,
-            key_message="Situação geral das frentes de trabalho e cumprimento do cronograma mestre",
-            evidence=s2_evidence,
-            metrics=s2_metrics,
-            takeaway="Cronograma geral permanece sem desvios críticos nesta semana.",
-        ))
-
-        # Slide 3: Evidências Mapeadas (Combinando base_deck + novas do RAG)
-        ev_bullets = []
-        sources = []
-
-        # Preservar até 2 evidências ainda válidas do deck anterior
-        if is_evolution and len(base_deck.slides) >= 3:
-            prev_s3 = base_deck.slides[2]
-            for prev_ev in prev_s3.evidence[:2]:
-                ev_bullets.append(f"[Semana {base_week}] {prev_ev}")
-            for prev_src in prev_s3.source_references[:2]:
-                sources.append(prev_src)
-
-        # Adicionar novas evidências do RAG
-        if rag_evidences:
-            for ev in rag_evidences[:2]:
-                bullet = f"[Semana {week_number} - Novo] {ev['documento']}: {ev['trecho'][:130]}..."
-                if bullet not in ev_bullets:
-                    ev_bullets.append(bullet)
-                    sources.append(SlideSourceReference(**ev))
-
-        if not ev_bullets:
-            ev_bullets = [
-                "Evidência 1: Documentos operacionais apontam oportunidades de padronização nos fluxos.",
-                "Evidência 2: Mapeamento de normas indica conformidade com exigências regulatórias centrais.",
-            ]
-
-        s3_title = (
-            f"Evidências acumuladas na Semana {week_number} confirmam e aprofundam diagnósticos anteriores"
-            if is_evolution
-            else "Evidências apuradas corroboram tese de ganhos operacionais imediatos"
+            layout_hint="WORKPLAN_ROADMAP",
+            action_title="Roadmap de execução define entregas com marcos e responsáveis atribuídos",
+            key_message=spec.narrative_goal,
+            evidence=[
+                f"Fase 1: Diagnóstico e Validação de Hipóteses ({natureza}).",
+                "Fase 2: Desenho da Solução e Modelagem de Impacto.",
+                "Fase 3: Implementação Piloto e Transição para a Equipe Interna.",
+            ],
+            takeaway="Controle rigoroso de marcos assegura cumprimento do cronograma de encerramento.",
         )
-
-        slides.append(SlideData(
-            slide_number=3,
-            slide_type=SlideCategory.EVIDENCE_METRICS.value,
-            action_title=s3_title,
-            key_message="Principais fatos documentados extraídos dos registros auditados",
-            evidence=ev_bullets,
-            takeaway="Dados coletados fornecem fundamentação sólida para as recomendações.",
-            source_references=sources,
-        ))
-
-        # Slide 4: Riscos e Bloqueios
-        risk_text = "Atraso no envio da base histórica de custos pode impactar o dimensionamento financeiro."
-        jev_risk = await self.jev_service.classify_risk_severity(risk_text)
-        risk_level = jev_risk.category if jev_risk else RiskLevel.MEDIUM.value
-
-        s4_evidence = []
-        if is_evolution:
-            s4_evidence.append(f"Gargalo da Semana {base_week}: Ação mitigadora ativada com sucesso.")
-            s4_evidence.append(f"Risco Atual (Semana {week_number} - Severidade {risk_level}): {risk_text}")
-            s4_evidence.append("Reunião de alinhamento com a diretoria convocada para destravar acessos.")
-        else:
-            s4_evidence = [
-                f"Risco (Severidade {risk_level}): {risk_text}",
-                "Ação Mitigadora: Reunião extraordinária agendada com a equipe de TI/Controladoria para quarta-feira.",
-                "Risco Secundário: Disponibilidade de agenda de operadores para validação de campo.",
-            ]
-
-        slides.append(SlideData(
-            slide_number=4,
-            slide_type=SlideCategory.RISKS_BLOCKS.value,
-            action_title=f"1 risco prioritário monitorado na Semana {week_number} com plano de mitigação ativo",
-            key_message="Matriz de riscos e ações corretivas em andamento",
-            evidence=s4_evidence,
-            takeaway="Plano de contingência ativado para não comprometer o marco final.",
-            missing_data_warnings=["Dados históricos de custos dos últimos 12 meses ainda pendentes."]
-        ))
-
-        # Slide 5: Próximos Passos
-        next_week = week_number + 1
-        slides.append(SlideData(
-            slide_number=5,
-            slide_type=SlideCategory.RECOMMENDATIONS.value,
-            action_title=f"Foco da Semana {next_week} está na consolidação das conclusões e preparação do encerramento",
-            key_message=f"Metas prioritárias para o ciclo da Semana {next_week}",
-            evidence=[
-                f"Conclusão dos testes analíticos e consolidação da Semana {week_number}.",
-                f"Apresentação do draft de recomendações na reunião da Semana {next_week}.",
-                "Início do planejamento da entrega final e curadoria de documentos.",
-            ],
-            takeaway=f"Alinhamento da Semana {next_week} validará o rascunho executivo com o patrocinador.",
-        ))
-
-        return slides
-
-    async def _build_entrega_final(
-        self,
-        p: Dict[str, Any],
-        rag_evidences: List[Dict[str, Any]],
-        req: DeckGenerationRequest
-    ) -> List[SlideData]:
-        slides: List[SlideData] = []
-        codinome = p.get("codinome", "Projeto")
-        cliente = p.get("cliente", "Cliente")
-
-        # Slide 1: Capa
-        slides.append(SlideData(
-            slide_number=1,
-            slide_type="TITLE",
-            action_title=f"Relatório Final de Consultoria: {p.get('titulo', codinome)}",
-            key_message="Conclusões executivas, árvore de hipóteses comprovadas e recomendações de ação",
-            takeaway=f"Entrega definitiva preparada para a Diretoria Executiva da {cliente}",
-        ))
-
-        # Slide 2: Sumário Executivo
-        slides.append(SlideData(
-            slide_number=2,
-            slide_type=SlideCategory.DIAGNOSTIC.value,
-            action_title="Diagnóstico confirma potencial de ganho substancial com intervenções focadas",
-            key_message="Sumário executivo com os principais resultados obtidos no trabalho",
-            evidence=[
-                "O trabalho avaliou os fluxos operacionais e o acervo documental completo do projeto.",
-                "Foram comprovadas oportunidades de melhoria com alta taxa de retorno sobre esforço.",
-                "As recomendações prioritárias estão desenhadas para implantação em ondas estruturadas.",
-            ],
-            metrics={"Impacto Mapeado": "Alto", "Grau de Certeza": "Fundamentado em Evidências", "Frentes": "3 Prioritárias"},
-            takeaway="Adoção das medidas propostas assegura sustentabilidade e ganhos operacionais recorrentes.",
-        ))
-
-        # Slide 3: Hipóteses Validadas
-        hipotese_central = p.get("hipotese") or "Revisão operacional garante ganhos de produtividade sustentáveis."
-        jev_status = await self.jev_service.classify_evidence_status(
-            evidence_text="Dados documentais confirmam convergência e viabilidade das recomendações.",
-            hypothesis_text=hipotese_central
-        )
-        status_str = jev_status.category if jev_status else EvidenceStatus.VALIDATED.value
-
-        slides.append(SlideData(
-            slide_number=3,
-            slide_type=SlideCategory.HYPOTHESIS_TREE.value,
-            action_title=f"Tese central foi classificada como {status_str} com base nas evidências documentais",
-            key_message="Status de validação de cada hipótese da árvore de trabalho",
-            evidence=[
-                f"Tese Central ({status_str}): {hipotese_central}",
-                "Hipótese 1 (VALIDADA): Processos críticos apresentavam gargalos de controle solucionáveis.",
-                "Hipótese 2 (VALIDADA): Padronização de procedimentos reduz retrabalho de forma imediata.",
-            ],
-            takeaway="Nenhuma recomendação foi emitida sem fundamentação factual explícita.",
-            source_references=[SlideSourceReference(**r) for r in rag_evidences[:2]]
-        ))
-
-        # Slide 4: Recomendações Estratégicas
-        slides.append(SlideData(
-            slide_number=4,
-            slide_type=SlideCategory.RECOMMENDATIONS.value,
-            action_title="3 recomendações prioritárias desenhadas para implementação em ondas de 30-60-90 dias",
-            key_message="Ações estratégicas organizadas por impacto e complexidade de execução",
-            evidence=[
-                "Onda 1 (30 dias - Quick Wins): Ajuste imediato de rotinas e parâmetros de controle operacional.",
-                "Onda 2 (60 dias - Estruturação): Revisão de normas internas e treinamento dos operadores chave.",
-                "Onda 3 (90 dias - Sustentação): Implantação de painel de KPIs e rituais de governança contínua.",
-            ],
-            takeaway="Foco em captura de valor rápida sem necessidade de grandes investimentos de capital.",
-        ))
-
-        # Slide 5: Roadmap e Conclusão
-        slides.append(SlideData(
-            slide_number=5,
-            slide_type=SlideCategory.WORKPLAN_ROADMAP.value,
-            action_title="Roadmap de transição e governança assegura a perenidade dos resultados alcançados",
-            key_message="Próximos passos para o comitê de transição da diretoria",
-            evidence=[
-                "Formalização dos responsáveis (owners) por cada recomendação aprovada.",
-                "Monitoramento quinzenal dos indicadores acordados nos primeiros 6 meses pós-projeto.",
-                "Integração do acervo de documentação gerado aos sistemas corporativos da firma.",
-            ],
-            takeaway="A Katalisis encerra a fase de consultoria com a operação capacitada para sustentação.",
-        ))
-
-        return slides

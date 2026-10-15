@@ -215,6 +215,8 @@ async def generate_deck(
         previous_deck_id=deck.previous_deck_id,
         review_status=deck.review_status,
         change_summary=deck.change_summary,
+        financial_model_summary=deck.financial_model_summary,
+        narrative_plan_summary=deck.narrative_plan_summary,
     )
 
 
@@ -250,6 +252,8 @@ async def get_deck_detail(
         previous_deck_id=deck.previous_deck_id,
         review_status=deck.review_status,
         change_summary=deck.change_summary,
+        financial_model_summary=deck.financial_model_summary,
+        narrative_plan_summary=deck.narrative_plan_summary,
     )
 
 
@@ -297,6 +301,8 @@ async def update_deck_review_status(
         previous_deck_id=deck.previous_deck_id,
         review_status=deck.review_status,
         change_summary=deck.change_summary,
+        financial_model_summary=deck.financial_model_summary,
+        narrative_plan_summary=deck.narrative_plan_summary,
     )
 
 
@@ -409,5 +415,7 @@ async def list_project_decks(
             previous_deck_id=deck.previous_deck_id,
             review_status=deck.review_status,
             change_summary=deck.change_summary,
+            financial_model_summary=deck.financial_model_summary,
+            narrative_plan_summary=deck.narrative_plan_summary,
         ))
     return results

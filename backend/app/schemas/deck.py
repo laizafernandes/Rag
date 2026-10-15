@@ -35,6 +35,7 @@ class SlideData(BaseModel):
     """
     slide_number: int = Field(..., ge=1, description="Número ordinal do slide")
     slide_type: str = Field(default="CONTENT", description="Tipo estrutural do slide (ex: TITLE, CONTEXT, DIAGNOSTIC, RECOMMENDATIONS)")
+    layout_hint: str = Field(default="CONTENT", description="Diretriz de layout visual: TITLE, CONTENT, FINANCIAL_FOCUS, WORKPLAN_ROADMAP, GOVERNANCE, DIAGNOSTIC_MATRIX")
     action_title: str = Field(..., description="Título de ação comunicando a conclusão executiva principal do slide")
     key_message: Optional[str] = Field(default=None, description="Mensagem executiva de suporte ou subtítulo do slide")
     evidence: List[str] = Field(default_factory=list, description="Bullets de fatos comprovados e evidências documentadas")
@@ -43,6 +44,7 @@ class SlideData(BaseModel):
     source_references: List[SlideSourceReference] = Field(default_factory=list, description="Rastreabilidade das fontes documentais")
     missing_data_warnings: List[str] = Field(default_factory=list, description="Lacunas identificadas de informações ausentes")
     jev_classification: Optional[Dict[str, Any]] = Field(default=None, description="Metadados de classificação e validação pelo JEV (TypeSafe AI)")
+    financial_breakdown: Optional[Dict[str, Any]] = Field(default=None, description="Detalhamento de premissas, estimativas e modelo financeiro")
 
 
 class PresentationDeck(BaseModel):
@@ -71,6 +73,10 @@ class PresentationDeck(BaseModel):
     reviewed_by: Optional[str] = Field(default=None, description="ID do usuário que realizou a revisão")
     reviewed_at: Optional[datetime] = Field(default=None, description="Data/hora da última revisão")
 
+    # Resumo Narrativo e Financeiro Adaptável
+    financial_model_summary: Optional[Dict[str, Any]] = Field(default=None, description="Resumo da modelagem financeira e premissas adaptadas")
+    narrative_plan_summary: Optional[Dict[str, Any]] = Field(default=None, description="Plano de narrativa adaptativo e objetivos dos slides")
+
 
 class DeckGenerationRequest(BaseModel):
     """Payload para solicitar a geração de uma apresentação."""
@@ -80,6 +86,8 @@ class DeckGenerationRequest(BaseModel):
     focus_areas: Optional[List[str]] = Field(default=None, description="Áreas de foco prioritárias (ex: Custos, Governança, Prazos)")
     include_acervo_benchmarks: bool = Field(default=False, description="Cruzar com o Acervo Geral da Firma para benchmarking")
     custom_instructions: Optional[str] = Field(default=None, description="Diretrizes específicas do consultor líder")
+    target_audience: Optional[str] = Field(default=None, description="Público-alvo da apresentação (ex: Conselho/Diretoria, Comitê Executivo, Operações)")
+    financial_model_mode: Optional[str] = Field(default="auto", description="Modo do modelo financeiro: auto, padrao_katalisis, custom_setor, nenhum")
 
 
 class DeckGenerationResponse(BaseModel):
@@ -101,6 +109,8 @@ class DeckGenerationResponse(BaseModel):
     previous_deck_id: Optional[str] = None
     review_status: DeckReviewStatus = DeckReviewStatus.RASCUNHO
     change_summary: Optional[str] = None
+    financial_model_summary: Optional[Dict[str, Any]] = None
+    narrative_plan_summary: Optional[Dict[str, Any]] = None
 
 
 class DeckStatusUpdateRequest(BaseModel):

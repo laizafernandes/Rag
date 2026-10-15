@@ -769,8 +769,8 @@ def test_consistency_between_persisted_metadata_and_pptx_files():
 
         # Abrir arquivo com Presentation para provar conformidade do XML
         prs = Presentation(file_path)
-        assert len(prs.slides) == 5
-        assert len(record["slides"]) == 5
+        assert len(prs.slides) == len(record["slides"])
+        assert len(prs.slides) >= 5
 
 
 def test_deck_review_status_workflow():

@@ -52,6 +52,8 @@ class DeckRepository:
             "metadados": {
                 "total_slides": len(deck.slides),
                 "is_official_template": deck.is_official_template,
+                "financial_model_summary": deck.financial_model_summary,
+                "narrative_plan_summary": deck.narrative_plan_summary,
             },
             "criado_por": deck.created_by,
             "revisado_por": deck.reviewed_by,
@@ -87,6 +89,7 @@ class DeckRepository:
 
         slides_raw = record.get("slides") or []
         slides = [SlideData(**s) for s in slides_raw]
+        metadados = record.get("metadados") or {}
 
         return PresentationDeck(
             deck_id=str(record["id"]),
@@ -108,6 +111,8 @@ class DeckRepository:
             review_notes=record.get("notas_revisao"),
             reviewed_by=str(record["revisado_por"]) if record.get("revisado_por") else None,
             reviewed_at=reviewed_at,
+            financial_model_summary=metadados.get("financial_model_summary"),
+            narrative_plan_summary=metadados.get("narrative_plan_summary"),
         )
 
     @classmethod

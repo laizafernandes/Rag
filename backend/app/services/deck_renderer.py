@@ -301,7 +301,7 @@ class PPTXDeckRenderer:
             # Cartão de Métricas
             if slide_data.metrics:
                 m_card = slide.shapes.add_shape(
-                    MSO_SHAPE.ROUNDED_RECTANGLE, right_col_left, right_col_top, Inches(3.4), Inches(1.8)
+                    MSO_SHAPE.ROUNDED_RECTANGLE, right_col_left, right_col_top, Inches(3.4), Inches(2.0)
                 )
                 m_card.fill.solid()
                 m_card.fill.fore_color.rgb = COLOR_BG_CARD
@@ -310,23 +310,29 @@ class PPTXDeckRenderer:
                 mtf = m_card.text_frame
                 mtf.word_wrap = True
                 mp_header = mtf.paragraphs[0]
-                mp_header.text = "DADOS QUANTITATIVOS & KPIS"
+                if slide_data.layout_hint == "FINANCIAL_FOCUS" or slide_data.financial_breakdown:
+                    mp_header.text = "INDICADORES & MODELO FINANCEIRO"
+                else:
+                    mp_header.text = "DADOS QUANTITATIVOS & KPIS"
                 mp_header.font.name = FONT_PRIMARY
                 mp_header.font.size = Pt(10)
                 mp_header.font.bold = True
                 mp_header.font.color.rgb = COLOR_PRIMARY_NAVY
 
-                for k, v in list(slide_data.metrics.items())[:3]:
+                for k, v in list(slide_data.metrics.items())[:4]:
                     mp = mtf.add_paragraph()
-                    mp.text = f"{k}: {v}"
+                    # Identificar se é estimativa
+                    is_estim = "estimativa" in k.lower() or "cenário" in k.lower()
+                    prefix = "[ESTIMATIVA] " if is_estim else ""
+                    mp.text = f"{prefix}{k}: {v}"
                     mp.font.name = FONT_PRIMARY
-                    mp.font.size = Pt(12)
-                    mp.font.bold = True
-                    mp.font.color.rgb = COLOR_TEXT_MAIN
+                    mp.font.size = Pt(11)
+                    mp.font.bold = not is_estim
+                    mp.font.color.rgb = COLOR_TEXT_MAIN if not is_estim else COLOR_TEXT_MUTED
 
             # Cartão de Alerta de Informações Faltantes (Lacunas)
             if slide_data.missing_data_warnings:
-                warn_top = right_col_top + (Inches(2.0) if slide_data.metrics else Inches(0))
+                warn_top = right_col_top + (Inches(2.2) if slide_data.metrics else Inches(0))
                 w_card = slide.shapes.add_shape(
                     MSO_SHAPE.ROUNDED_RECTANGLE, right_col_left, warn_top, Inches(3.4), Inches(1.6)
                 )
