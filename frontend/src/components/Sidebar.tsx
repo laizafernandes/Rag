@@ -141,7 +141,7 @@ export default function Sidebar({
       {/* =================================================================== */}
       {/* 1. TOP BAR MOBILE (Visível apenas em telas menores que lg)         */}
       {/* =================================================================== */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-brand-navy border-b border-border/20 z-40 px-4 flex items-center justify-between shadow-sm">
+      <header className="lg:hidden fixed top-0 left-0 right-0 h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] bg-brand-navy border-b border-border/20 z-40 px-4 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIsMobileOpen(true)}
@@ -192,8 +192,8 @@ export default function Sidebar({
             aria-hidden="true"
           />
 
-          {/* Drawer Lateral */}
-          <div className="relative w-72 max-w-[85vw] bg-brand-navy text-white h-full shadow-2xl flex flex-col z-50 border-r border-border/20">
+          {/* Drawer Lateral com Safe Area */}
+          <div className="relative w-72 max-w-[85vw] bg-brand-navy text-white h-full shadow-2xl flex flex-col z-50 border-r border-border/20 pt-[env(safe-area-inset-top)] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]">
             {/* Cabeçalho do Drawer */}
             <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
               <Link

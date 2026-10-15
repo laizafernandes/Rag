@@ -11,13 +11,32 @@ export default function OfflinePage() {
     let target = "/";
     try {
       const last = sessionStorage.getItem("katalisis_last_route");
-      if (last && last !== "/offline") {
+      // Validação estrita de rota (Ajuste 4):
+      // Só redireciona se começar com "/" e NÃO começar com "//"
+      if (
+        typeof last === "string" &&
+        last.startsWith("/") &&
+        !last.startsWith("//") &&
+        last !== "/offline"
+      ) {
         target = last;
       } else if (document.referrer && !document.referrer.includes("/offline")) {
-        target = document.referrer;
+        try {
+          const refUrl = new URL(document.referrer);
+          if (
+            refUrl.origin === window.location.origin &&
+            refUrl.pathname.startsWith("/") &&
+            !refUrl.pathname.startsWith("//") &&
+            refUrl.pathname !== "/offline"
+          ) {
+            target = refUrl.pathname + refUrl.search;
+          }
+        } catch {
+          target = "/";
+        }
       }
     } catch {
-      // Fallback para raiz
+      target = "/";
     }
     window.location.href = target;
   };

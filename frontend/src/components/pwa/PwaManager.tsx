@@ -165,7 +165,7 @@ export default function PwaManager() {
         <aside
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 max-w-sm bg-brand-navy text-white p-4 rounded-2xl shadow-2xl border border-white/20 animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50 max-w-sm bg-brand-navy text-white p-4 rounded-2xl shadow-2xl border border-white/20 animate-in fade-in slide-in-from-bottom-4 duration-200"
         >
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-xl bg-brand-navy-700 flex items-center justify-center flex-shrink-0 text-brand-red border border-white/10">
@@ -216,7 +216,7 @@ export default function PwaManager() {
         <aside
           role="status"
           aria-live="assertive"
-          className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-brand-navy/95 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-xl border border-brand-red/50 flex items-center gap-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-150"
+          className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 bg-brand-navy/95 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-xl border border-brand-red/50 flex items-center gap-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-150"
         >
           <WifiOff className="w-3.5 h-3.5 text-brand-red flex-shrink-0" />
           <span>Você está offline. Operações em tempo real estão suspensas.</span>
@@ -236,7 +236,7 @@ export default function PwaManager() {
         <aside
           role="status"
           aria-live="polite"
-          className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-brand-navy/95 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-xl border border-emerald-500/50 flex items-center gap-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-150"
+          className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 bg-brand-navy/95 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-xl border border-emerald-500/50 flex items-center gap-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-150"
         >
           <Wifi className="w-3.5 h-3.5 text-success flex-shrink-0" />
           <span>Conexão restabelecida. Plataforma sincronizada.</span>
