@@ -520,7 +520,7 @@ export default function Sidebar({
               className="group relative flex items-center justify-center w-11 h-11 mx-auto rounded-xl bg-brand-navy-700 hover:bg-white/15 border border-white/20 text-white transition shadow-sm"
               aria-label="Entrar com Microsoft"
             >
-              <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 21 21" fill="none">
+              <svg width={16} height={16} className="w-4 h-4 flex-shrink-0" viewBox="0 0 21 21" fill="none">
                 <path d="M1 1h9v9H1V1z" fill="#f25022" />
                 <path d="M11 1h9v9h-9V1z" fill="#7fba00" />
                 <path d="M1 11h9v9H1v-9z" fill="#00a4ef" />
@@ -535,7 +535,7 @@ export default function Sidebar({
               href="/login"
               className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-bold transition shadow-sm"
             >
-              <svg className="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 21 21" fill="none">
+              <svg width={16} height={16} className="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 21 21" fill="none">
                 <path d="M1 1h9v9H1V1z" fill="#f25022" />
                 <path d="M11 1h9v9h-9V1z" fill="#7fba00" />
                 <path d="M1 11h9v9H1v-9z" fill="#00a4ef" />
