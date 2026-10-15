@@ -58,18 +58,18 @@ export default function AppShell({ children }: AppShellProps) {
         setIsMobileOpen={setIsMobileOpen}
       />
 
-      {/* Conteúdo Principal com compensação dinâmica da Sidebar e Safe Area iOS */}
+      {/* Conteúdo Principal com compensação dinâmica da Sidebar (sem Safe Area duplicada no topo) */}
       <div
-        className={`flex-1 flex flex-col transition-[padding] duration-300 ease-in-out pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pt-0 ${
+        className={`flex-1 flex flex-col transition-[padding] duration-300 ease-in-out ${
           isCollapsed ? "lg:pl-[72px]" : "lg:pl-64"
         }`}
       >
-        <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+        <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           {children}
         </main>
 
-        {/* Rodapé Corporativo com Safe Area inferior */}
-        <footer className="border-t border-border py-4 px-6 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[11px] text-text-secondary bg-surface/50">
+        {/* Rodapé Corporativo: ponto único de ancoragem do Safe Area inferior no fluxo principal */}
+        <footer className="border-t border-border py-4 px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] text-center text-[11px] text-text-secondary bg-surface/50">
           <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <span>
               Katalisis Inteligência Estratégica • Método Outside-in

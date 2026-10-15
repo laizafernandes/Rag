@@ -139,9 +139,7 @@ export default function Sidebar({
   return (
     <>
       {/* =================================================================== */}
-      {/* 1. TOP BAR MOBILE (Visível apenas em telas menores que lg)         */}
-      {/* =================================================================== */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] bg-brand-navy border-b border-border/20 z-40 px-4 flex items-center justify-between shadow-sm">
+      <header className="lg:hidden sticky top-0 z-40 w-full h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] bg-brand-navy border-b border-border/20 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIsMobileOpen(true)}
