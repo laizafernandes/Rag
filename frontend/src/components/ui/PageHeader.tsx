@@ -12,6 +12,7 @@ interface PageHeaderProps {
   subtitle: string;
   metric?: PageHeaderMetric;
   actions?: React.ReactNode;
+  rightContent?: React.ReactNode;
 }
 
 export default function PageHeader({
@@ -20,10 +21,11 @@ export default function PageHeader({
   subtitle,
   metric,
   actions,
+  rightContent,
 }: PageHeaderProps) {
   return (
-    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 border-b border-border pb-6 pt-1">
-      <div className="space-y-1 max-w-3xl">
+    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 border-b border-border pb-6 pt-1">
+      <div className="space-y-1 max-w-2xl">
         <span className="text-[11px] font-black tracking-widest text-text-secondary uppercase">
           {eyebrow}
         </span>
@@ -35,10 +37,12 @@ export default function PageHeader({
         </p>
       </div>
 
-      <div className="flex items-center gap-4 self-start flex-shrink-0">
+      <div className="flex flex-wrap items-center gap-4 lg:self-start flex-shrink-0">
         {actions}
 
-        {metric && (
+        {rightContent}
+
+        {!rightContent && metric && (
           <div className="bg-surface px-5 py-3 rounded-2xl border border-border text-right shadow-sm min-w-[180px]">
             <span className="text-[10px] font-black uppercase tracking-wider text-text-secondary block">
               {metric.label}

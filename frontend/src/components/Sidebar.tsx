@@ -219,12 +219,15 @@ export default function Sidebar({
                   key={href}
                   href={href}
                   onClick={() => setIsMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold transition ${
+                  className={`relative flex items-center gap-3 pl-4 pr-3.5 py-3 rounded-xl text-xs font-semibold transition outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/80 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy ${
                     isActive
-                      ? "bg-brand-navy-700 text-white shadow-sm border-l-4 border-brand-red"
+                      ? "bg-white/[0.08] text-white shadow-sm"
                       : "text-white/75 hover:text-white hover:bg-white/10"
                   }`}
                 >
+                  {isActive && (
+                    <span className="absolute left-0 top-2 bottom-2 w-[3px] bg-brand-red rounded-r-full" />
+                  )}
                   <Icon
                     className={`w-4 h-4 flex-shrink-0 ${
                       isActive ? "text-brand-red" : "text-white/70"
@@ -375,15 +378,15 @@ export default function Sidebar({
                   key={href}
                   href={href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`group relative flex items-center justify-center w-11 h-11 mx-auto rounded-xl transition-all duration-150 ${
+                  className={`group relative flex items-center justify-center w-11 h-11 mx-auto rounded-xl transition-colors duration-150 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/80 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy ${
                     isActive
-                      ? "bg-brand-navy-700 text-white shadow-sm ring-1 ring-white/15"
+                      ? "bg-white/[0.08] text-white shadow-sm"
                       : "text-white/70 hover:text-white hover:bg-white/10"
                   }`}
                 >
-                  {/* Indicador de item ativo */}
+                  {/* Indicador de item ativo: barra vertical vermelha de 3px */}
                   {isActive && (
-                    <span className="absolute -left-1 top-2.5 bottom-2.5 w-1 bg-brand-red rounded-r-full" />
+                    <span className="absolute left-0 top-2 bottom-2 w-[3px] bg-brand-red rounded-r-full" />
                   )}
                   <Icon
                     className={`w-4 h-4 flex-shrink-0 transition-colors ${
@@ -403,12 +406,16 @@ export default function Sidebar({
                 key={href}
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs transition-all duration-150 ${
+                className={`group relative flex items-center gap-3 pl-3.5 pr-3 py-2.5 rounded-xl font-medium text-xs transition-colors duration-150 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/80 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy ${
                   isActive
-                    ? "bg-brand-navy-700 text-white font-semibold shadow-sm border-l-4 border-brand-red"
+                    ? "bg-white/[0.08] text-white font-semibold shadow-sm"
                     : "text-white/75 hover:text-white hover:bg-white/10"
                 }`}
               >
+                {/* Barra vertical vermelha de 3px à esquerda */}
+                {isActive && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-brand-red rounded-r-full" />
+                )}
                 <Icon
                   className={`w-4 h-4 flex-shrink-0 transition-colors ${
                     isActive ? "text-brand-red" : "text-white/70 group-hover:text-white"
