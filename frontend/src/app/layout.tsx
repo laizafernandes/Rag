@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
+import AppShell from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "Katalisis | Consultoria Estratégica, Método Outside-in",
@@ -27,10 +27,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-background text-text-primary antialiased font-sans">
-        <Navbar />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {children}
-        </main>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

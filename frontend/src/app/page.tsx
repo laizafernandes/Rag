@@ -114,7 +114,7 @@ export default function PainelPage() {
   }, []);
 
   return (
-    <div className="space-y-8 py-6">
+    <div className="space-y-8 pb-8">
       {/* Top Banner */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-6">
         <div>
