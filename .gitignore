@@ -42,6 +42,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# Serwist / PWA Service Worker generated files
+frontend/public/sw.js
+frontend/public/sw.js.map
+frontend/public/swe-worker-*
+public/sw.js
+public/sw.js.map
+public/swe-worker-*
+
 # OS / Editor
 .DS_Store
 Thumbs.db

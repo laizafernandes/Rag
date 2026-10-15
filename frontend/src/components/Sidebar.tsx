@@ -12,14 +12,13 @@ import {
   Network,
   LogOut,
   LogIn,
-  ExternalLink,
   ChevronLeft,
   ChevronRight,
   Menu,
   X,
-  Smartphone,
   Shield,
   User,
+  Download,
 } from "lucide-react";
 import KatalisisLogo, { KatalisisSymbol } from "./KatalisisLogo";
 
@@ -38,6 +37,22 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (window.navigator as any).standalone === true;
+      setIsInstalled(isStandalone);
+
+      const handleInstalled = (e: any) => {
+        if (e.detail?.installed) setIsInstalled(true);
+      };
+      window.addEventListener("katalisis:app-installed-status", handleInstalled);
+      return () => window.removeEventListener("katalisis:app-installed-status", handleInstalled);
+    }
+  }, []);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -236,27 +251,30 @@ export default function Sidebar({
                   <span>{label}</span>
                 </Link>
               ))}
-
-              <div className="pt-4 border-t border-white/10 my-2">
-                <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-2">
-                  Recursos
-                </span>
-                <Link
-                  href="/app/index.html"
-                  target="_blank"
-                  className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition"
-                >
-                  <div className="flex items-center gap-3">
-                    <Smartphone className="w-4 h-4 text-white/70" />
-                    <span>PWA Offline</span>
-                  </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-white/40" />
-                </Link>
-              </div>
             </nav>
 
             {/* Rodapé / Sessão Mobile */}
-            <div className="p-4 border-t border-white/10 bg-white/[0.02]">
+            <div className="p-4 border-t border-white/10 bg-white/[0.02] space-y-3">
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileOpen(false);
+                    window.dispatchEvent(new CustomEvent("katalisis:request-install"));
+                  }}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/90 transition"
+                  title="Instalar aplicativo"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Download className="w-4 h-4 text-brand-red" />
+                    <span>Instalar aplicativo</span>
+                  </div>
+                  <span className="text-[9px] uppercase font-bold text-white/50 bg-white/10 px-1.5 py-0.5 rounded">
+                    App
+                  </span>
+                </button>
+              )}
+
               {userEmail ? (
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
@@ -425,77 +443,69 @@ export default function Sidebar({
               </Link>
             );
           })}
-
-          {/* Separador de Recursos Secundários */}
-          <div className="pt-4 border-t border-white/10 my-2">
-            {!isCollapsed && (
-              <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-2">
-                Aplicações
-              </span>
-            )}
-
-            {/* PWA Offline Link */}
-            {isCollapsed ? (
-              <Link
-                href="/app/index.html"
-                target="_blank"
-                className="group relative flex items-center justify-center w-11 h-11 mx-auto rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition-all duration-150"
-              >
-                <Smartphone className="w-4 h-4 flex-shrink-0" />
-                <div className="absolute left-full ml-3.5 px-3 py-1.5 bg-brand-navy-700 text-white text-xs font-semibold rounded-lg shadow-xl border border-white/15 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-150 whitespace-nowrap z-50 flex items-center gap-1.5">
-                  <span>PWA Offline (Standalone)</span>
-                  <ExternalLink className="w-3 h-3 text-white/50" />
-                </div>
-              </Link>
-            ) : (
-              <Link
-                href="/app/index.html"
-                target="_blank"
-                className="group flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/10 transition-all duration-150"
-              >
-                <div className="flex items-center gap-3">
-                  <Smartphone className="w-4 h-4 text-white/70 group-hover:text-white" />
-                  <span>PWA Offline</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-[9px] uppercase font-bold text-white/40 group-hover:text-white/60">
-                    App
-                  </span>
-                  <ExternalLink className="w-3 h-3 text-white/40 group-hover:text-white/70" />
-                </div>
-              </Link>
-            )}
-          </div>
         </nav>
 
         {/* Rodapé / Sessão & Perfil */}
         <div className="p-3 border-t border-white/10 bg-white/[0.02]">
           {userEmail ? (
             isCollapsed ? (
-              <div className="relative group flex justify-center">
-                <button
-                  onClick={handleLogout}
-                  className="w-10 h-10 rounded-xl bg-brand-navy-700 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white font-bold text-xs transition"
-                  aria-label="Perfil do usuário e logout"
-                >
-                  {userInitial}
-                </button>
-                <div className="absolute left-full ml-3 bottom-0 p-3 bg-brand-navy-700 text-white rounded-xl shadow-2xl border border-white/15 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-150 whitespace-nowrap z-50 space-y-2">
-                  <div>
-                    <p className="text-xs font-semibold">{userEmail}</p>
-                    <p className="text-[10px] text-white/60">Consultor Katalisis</p>
-                  </div>
+              <div className="flex flex-col items-center gap-2">
+                {!isInstalled && (
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent("katalisis:request-install"))}
+                    className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:text-white transition group relative"
+                    title="Instalar aplicativo"
+                    aria-label="Instalar aplicativo"
+                  >
+                    <Download className="w-4 h-4 text-brand-red" />
+                    <div className="absolute left-full ml-3.5 px-3 py-1.5 bg-brand-navy-700 text-white text-xs font-semibold rounded-lg shadow-xl border border-white/15 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-150 whitespace-nowrap z-50">
+                      Instalar aplicativo
+                    </div>
+                  </button>
+                )}
+                <div className="relative group flex justify-center">
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-1.5 text-xs text-brand-red hover:text-white font-semibold pt-1 border-t border-white/10"
+                    className="w-10 h-10 rounded-xl bg-brand-navy-700 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white font-bold text-xs transition"
+                    aria-label="Perfil do usuário e logout"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Sair</span>
+                    {userInitial}
                   </button>
+                  <div className="absolute left-full ml-3 bottom-0 p-3 bg-brand-navy-700 text-white rounded-xl shadow-2xl border border-white/15 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-150 whitespace-nowrap z-50 space-y-2">
+                    <div>
+                      <p className="text-xs font-semibold">{userEmail}</p>
+                      <p className="text-[10px] text-white/60">Consultor Katalisis</p>
+                    </div>
+                    <button
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-1.5 text-xs text-brand-red hover:text-white font-semibold pt-1 border-t border-white/10"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sair</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
               <div className="space-y-2.5">
+                {!isInstalled && (
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent("katalisis:request-install"))}
+                    className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold text-white/75 hover:text-white hover:bg-white/10 transition border border-white/5"
+                    title="Instalar aplicativo no dispositivo"
+                  >
+                    <span className="flex items-center gap-2 text-[11px]">
+                      <Download className="w-3.5 h-3.5 text-brand-red" />
+                      <span>Instalar aplicativo</span>
+                    </span>
+                    <span className="text-[9px] font-bold text-white/40 uppercase bg-white/5 px-1.5 py-0.5 rounded">
+                      App
+                    </span>
+                  </button>
+                )}
+
                 <div className="flex items-center gap-2.5 px-2 py-1">
                   <div className="w-8 h-8 rounded-full bg-brand-red text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-sm">
                     {userInitial}
@@ -522,34 +532,65 @@ export default function Sidebar({
               </div>
             )
           ) : isCollapsed ? (
-            <Link
-              href="/login"
-              className="group relative flex items-center justify-center w-11 h-11 mx-auto rounded-xl bg-brand-navy-700 hover:bg-white/15 border border-white/20 text-white transition shadow-sm"
-              aria-label="Entrar com Microsoft"
-            >
-              <svg width={16} height={16} className="w-4 h-4 flex-shrink-0" viewBox="0 0 21 21" fill="none">
-                <path d="M1 1h9v9H1V1z" fill="#f25022" />
-                <path d="M11 1h9v9h-9V1z" fill="#7fba00" />
-                <path d="M1 11h9v9H1v-9z" fill="#00a4ef" />
-                <path d="M11 11h9v9h-9v-9z" fill="#ffb900" />
-              </svg>
-              <div className="absolute left-full ml-3.5 px-3 py-1.5 bg-brand-navy-700 text-white text-xs font-semibold rounded-lg shadow-xl border border-white/15 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-150 whitespace-nowrap z-50">
-                Entrar com Microsoft
-              </div>
-            </Link>
+            <div className="flex flex-col items-center gap-2">
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent("katalisis:request-install"))}
+                  className="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:text-white transition group relative"
+                  title="Instalar aplicativo"
+                  aria-label="Instalar aplicativo"
+                >
+                  <Download className="w-4 h-4 text-brand-red" />
+                  <div className="absolute left-full ml-3.5 px-3 py-1.5 bg-brand-navy-700 text-white text-xs font-semibold rounded-lg shadow-xl border border-white/15 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-150 whitespace-nowrap z-50">
+                    Instalar aplicativo
+                  </div>
+                </button>
+              )}
+              <Link
+                href="/login"
+                className="group relative flex items-center justify-center w-11 h-11 mx-auto rounded-xl bg-brand-navy-700 hover:bg-white/15 border border-white/20 text-white transition shadow-sm"
+                aria-label="Entrar com Microsoft"
+              >
+                <svg width={16} height={16} className="w-4 h-4 flex-shrink-0" viewBox="0 0 21 21" fill="none">
+                  <path d="M1 1h9v9H1V1z" fill="#f25022" />
+                  <path d="M11 1h9v9h-9V1z" fill="#7fba00" />
+                  <path d="M1 11h9v9H1v-9z" fill="#00a4ef" />
+                  <path d="M11 11h9v9h-9v-9z" fill="#ffb900" />
+                </svg>
+                <div className="absolute left-full ml-3.5 px-3 py-1.5 bg-brand-navy-700 text-white text-xs font-semibold rounded-lg shadow-xl border border-white/15 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-150 whitespace-nowrap z-50">
+                  Entrar com Microsoft
+                </div>
+              </Link>
+            </div>
           ) : (
-            <Link
-              href="/login"
-              className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-bold transition shadow-sm"
-            >
-              <svg width={16} height={16} className="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 21 21" fill="none">
-                <path d="M1 1h9v9H1V1z" fill="#f25022" />
-                <path d="M11 1h9v9h-9V1z" fill="#7fba00" />
-                <path d="M1 11h9v9H1v-9z" fill="#00a4ef" />
-                <path d="M11 11h9v9h-9v-9z" fill="#ffb900" />
-              </svg>
-              <span className="truncate">Entrar com Microsoft</span>
-            </Link>
+            <div className="space-y-2">
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent("katalisis:request-install"))}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/80 transition"
+                >
+                  <span className="flex items-center gap-2 text-xs">
+                    <Download className="w-3.5 h-3.5 text-brand-red" />
+                    <span>Instalar aplicativo</span>
+                  </span>
+                  <span className="text-[9px] uppercase font-bold text-white/40">App</span>
+                </button>
+              )}
+              <Link
+                href="/login"
+                className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-bold transition shadow-sm"
+              >
+                <svg width={16} height={16} className="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 21 21" fill="none">
+                  <path d="M1 1h9v9H1V1z" fill="#f25022" />
+                  <path d="M11 1h9v9h-9V1z" fill="#7fba00" />
+                  <path d="M1 11h9v9H1v-9z" fill="#00a4ef" />
+                  <path d="M11 11h9v9h-9v-9z" fill="#ffb900" />
+                </svg>
+                <span className="truncate">Entrar com Microsoft</span>
+              </Link>
+            </div>
           )}
         </div>
       </aside>

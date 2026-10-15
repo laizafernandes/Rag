@@ -3,11 +3,15 @@
 import React, { useState, useEffect } from "react";
 import Sidebar from "./Sidebar";
 
+import { usePathname } from "next/navigation";
+
 interface AppShellProps {
   children: React.ReactNode;
 }
 
 export default function AppShell({ children }: AppShellProps) {
+  const pathname = usePathname();
+
   // Estado de recolhimento da sidebar com hidratação segura
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -19,11 +23,21 @@ export default function AppShell({ children }: AppShellProps) {
       if (stored !== null) {
         setIsCollapsed(stored === "true");
       }
+      // Registrar última rota navegada para que a página /offline saiba onde voltar
+      if (pathname && pathname !== "/offline") {
+        sessionStorage.setItem("katalisis_last_route", pathname);
+      }
     } catch {
-      // Ignora erro de acesso a localStorage
+      // Ignora erro de acesso a storage
     }
     setIsHydrated(true);
-  }, []);
+  }, [pathname]);
+
+  // ISOLAMENTO ESTREITO DA PÁGINA OFFLINE (Ajuste 2):
+  // Se for /offline, não renderiza Sidebar, rodapé nem chamadas de autenticação
+  if (pathname === "/offline") {
+    return <main className="min-h-screen bg-background">{children}</main>;
+  }
 
   return (
     <div className="min-h-screen bg-background text-text-primary flex flex-col font-sans">
