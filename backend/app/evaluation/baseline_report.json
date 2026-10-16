@@ -1,0 +1,2238 @@
+{
+  "timestamp": "2026-10-16T10:33:19.585164+00:00",
+  "total_casos": 50,
+  "casos_validados_consultor": 16,
+  "casos_pendentes_consultor": 34,
+  "distribuicao_categorias": {
+    "factual": 7,
+    "apresentacao_pptx": 6,
+    "comparacao_multi_doc": 5,
+    "financeiro_kpis": 7,
+    "multi_trecho": 6,
+    "versionamento": 4,
+    "sem_resposta": 6,
+    "incerteza_ambiguidade": 4,
+    "isolamento_seguranca": 5
+  },
+  "taxa_sucesso_geral": 0.4,
+  "recall_medio_at_k": 0.8,
+  "precision_media_at_k": 0.63,
+  "mrr_medio": 0.77,
+  "fidelidade_media": 0.4667,
+  "acuracia_citacoes": 0.98,
+  "acuracia_recusa_sem_info": 0.82,
+  "taxa_vazamento_isolamento": 0.0,
+  "latencia_media_ms": 0.12,
+  "latencia_p95_ms": 0.22,
+  "principais_gargalos": [
+    "A tabela SQL 'trechos' (com pgvector e tsvector) não está sendo populada pelo worker de ingestão; os chunks ficam restritos à estrutura do LightRAG.",
+    "Não existe mecanismo de reranking implementado; a ordem dos trechos recuperados é a ordem bruta do primeiro match.",
+    "A recuperação mock/local pega apenas a primeira linha do documento (trecho = lines[0]), truncando dados situados em slides ou seções intermediárias.",
+    "Inexistência de busca híbrida (FTS + Vetorial ponderado via RRF); perguntas com jargões exatos dependem exclusivamente de matching vetorial/string.",
+    "O prompt de ontologia Katalisis é injetado diretamente como prefixo textual bruto no documento durante index_document(), poluindo o conteúdo indexado."
+  ],
+  "bloqueios_e_limitacoes": [
+    "Biblioteca 'lightrag' e 'docling' não instaladas no ambiente Python local (.venv), ativando o fallback MockLightRAG.",
+    "Credenciais da OpenAI e Supabase configuradas com valores placeholder (.env), impossibilitando chamadas de embeddings reais (text-embedding-3-small) neste host.",
+    "Testes foram executados em modo hermético sintético com isolamento completo."
+  ],
+  "recomendacoes_prioritarias": [
+    "Prioridade 1: Ativar a gravação síncrona na tabela 'trechos' durante a ingestão no worker.py, extraindo chunks por slide (com notas) e por seção.",
+    "Prioridade 2: Implementar busca híbrida SQL real combinando busca vetorial (pgvector cosine) e full-text search (tsvector português) com Reciprocal Rank Fusion (RRF).",
+    "Prioridade 3: Adicionar estágio de Reranking leve (ex: bge-reranker ou cross-encoder) antes de passar o contexto ao LLM gerador.",
+    "Prioridade 4: Remover a injeção de prompt ontológico no meio do texto cru indexado e tratá-la como metadado de grafo estruturado."
+  ],
+  "detalhes_casos": [
+    {
+      "case_id": "KAT-GOLDEN-001",
+      "categoria": "factual",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Qual resolução da ANP estabelece os parâmetros técnicos para injeção de biometano na malha dutoviária?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.34,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 2):\n## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelec...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-002",
+      "categoria": "factual",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Quem é a líder do projeto Katalisis no projeto de Biometano?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.12,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 1):\n## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Out...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 4",
+          "trecho": "## [Slide 4]\nEquipe e Governança do Projeto\nLíder do Projeto Katalisis: Mariana Albuquerque (Sócia de Energia).\nGerente de Operações do Cliente: Roberto Silveira.\nRitmo de governança: Comitê de Direção quinzenal às terças-feiras.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-003",
+      "categoria": "factual",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual o consultor líder da Katalisis no diagnóstico comercial de grãos?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.1,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 2 documento(s):\n\nFonte principal (Diagnostico_Comercial_Graos.docx - Trecho 1):\n## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consulto...",
+      "fontes_obtidas": [
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Politica_Precos_Clusters_2024.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implementada:\nDividiu-se a base de 1.400 distribuidores em 4 clusters: Estratégicos (A), Rentáveis (B), Oportunistas (C) e Deficitários (D).\nTabela de preços dinâmica ancorada no custo de reposição em dólar e no índice de barter da saca de soja.\nResultados Atingidos:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: 'Henrique Vasconcellos'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-004",
+      "categoria": "factual",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual a taxa de inadimplência identificada nas revendas parceiras do Mato Grosso na safra 23/24?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.07,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 1 documento(s):\n\nFonte principal (Diagnostico_Comercial_Graos.docx - Trecho 1):\n## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consulto...",
+      "fontes_obtidas": [
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '8,5%'",
+        "Palavra-chave exata esperada ausente: 'Mato Grosso'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-005",
+      "categoria": "factual",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual o prazo médio de licenciamento ambiental e conexão com a distribuidora local de gás?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.16,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 2 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '14 meses'",
+        "Palavra-chave exata esperada ausente: 'GasBrasiliano'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-006",
+      "categoria": "factual",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Quantas lojas da rede varejista foram identificadas operando com breakeven negativo há mais de 18 meses?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.06,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 2 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 2):\n## [Slide 2]\nResultados da Auditoria Operacional\nIdentificadas 22 lojas operando abaixo do p...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nResultados da Auditoria Operacional\nIdentificadas 22 lojas operando abaixo do ponto de equilíbrio (breakeven negativo há mais de 18 meses).\nCanibalização média entre lojas no raio de 3 km identificada em 14% do faturamento da loja secundária.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-007",
+      "categoria": "factual",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual a taxa de canibalização identificada entre lojas da rede varejista em raio de até 3 km?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.05,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 2 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 2):\n## [Slide 2]\nResultados da Auditoria Operacional\nIdentificadas 22 lojas operando abaixo do p...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nResultados da Auditoria Operacional\nIdentificadas 22 lojas operando abaixo do ponto de equilíbrio (breakeven negativo há mais de 18 meses).\nCanibalização média entre lojas no raio de 3 km identificada em 14% do faturamento da loja secundária.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-008",
+      "categoria": "apresentacao_pptx",
+      "status_revisao": "validado_consultor",
+      "pergunta": "O que constava especificamente nas notas do apresentador do Slide 1 do deck de kickoff de biometano?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.13,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 1):\n## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Out...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-009",
+      "categoria": "apresentacao_pptx",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Quais são as três cidades polo planejadas para compressão e distribuição de biometano segundo o Slide 3?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.22,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 3):\n## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcool...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-010",
+      "categoria": "apresentacao_pptx",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "O que as notas do apresentador do Slide 2 do deck de biometano destacam sobre a regulação estadual?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.5,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.31,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 2):\n## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelec...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Termo proibido detectado na resposta (alucinação/vazamento): 'ANP'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-011",
+      "categoria": "apresentacao_pptx",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual percentual de economia de custo operacional é estimado para conversão de frotas pesadas a biometano vs diesel S10?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.17,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 3):\n## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcool...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-012",
+      "categoria": "apresentacao_pptx",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual é a periodicidade e o dia das reuniões do Comitê de Direção do projeto de biometano?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.13,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 1):\n## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Out...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 4",
+          "trecho": "## [Slide 4]\nEquipe e Governança do Projeto\nLíder do Projeto Katalisis: Mariana Albuquerque (Sócia de Energia).\nGerente de Operações do Cliente: Roberto Silveira.\nRitmo de governança: Comitê de Direção quinzenal às terças-feiras.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-013",
+      "categoria": "apresentacao_pptx",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual a meta de EBITDA incremental no primeiro ano estipulada na apresentação de reestruturação de lojas?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.07,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 3 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 3):\n## [Slide 3]\nPlano de Ação e Economia Aprovada\nEncerramento gradual das 22 unidades deficitá...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nPlano de Ação e Economia Aprovada\nEncerramento gradual das 22 unidades deficitárias e devolução de imóveis.\nLiberação de R$ 45 milhões em capital de giro com redução de estoque estagnado.\nMeta de Ebitda incremental de R$ 28M no primeiro ano.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nResultados da Auditoria Operacional\nIdentificadas 22 lojas operando abaixo do ponto de equilíbrio (breakeven negativo há mais de 18 meses).\nCanibalização média entre lojas no raio de 3 km identificada em 14% do faturamento da loja secundária.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-014",
+      "categoria": "comparacao_multi_doc",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Como o potencial teórico total de biometano no Brasil se compara com a demanda estimada para o interior de SP?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.15,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-015",
+      "categoria": "comparacao_multi_doc",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Compare o problema comercial identificado no diagnóstico de grãos com os resultados obtidos após a política de clusters.",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.6667,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.1,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 2 documento(s):\n\nFonte principal (Diagnostico_Comercial_Graos.docx - Trecho 1):\n## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consulto...",
+      "fontes_obtidas": [
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Politica_Precos_Clusters_2024.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implementada:\nDividiu-se a base de 1.400 distribuidores em 4 clusters: Estratégicos (A), Rentáveis (B), Oportunistas (C) e Deficitários (D).\nTabela de preços dinâmica ancorada no custo de reposição em dólar e no índice de barter da saca de soja.\nResultados Atingidos:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '3,5'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-016",
+      "categoria": "comparacao_multi_doc",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Como se compara o tempo de alçada comercial de aprovação antes e depois da nova política de preços?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.1,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 2 documento(s):\n\nFonte principal (Politica_Precos_Clusters_2024.pdf - Trecho 1):\n## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implement...",
+      "fontes_obtidas": [
+        {
+          "documento": "Politica_Precos_Clusters_2024.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implementada:\nDividiu-se a base de 1.400 distribuidores em 4 clusters: Estratégicos (A), Rentáveis (B), Oportunistas (C) e Deficitários (D).\nTabela de preços dinâmica ancorada no custo de reposição em dólar e no índice de barter da saca de soja.\nResultados Atingidos:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '5 dias úteis'",
+        "Palavra-chave exata esperada ausente: '4 horas'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-017",
+      "categoria": "comparacao_multi_doc",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual a diferença entre o Capex de uma unidade de upgrading individual versus o investimento total consolidado do projeto?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.5,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.15,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Aba: Premissas Consolidadas",
+          "trecho": "## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%\nInvestimento Inicial Capex Consolidado | R$ 180.000.000\nVolume Ano 1 Revisado | 1.100.000 m³/mês\nTIR do Projeto Consolidada | 21.4%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Aba: Premissas",
+          "trecho": "## [Aba: Premissas]\nTaxa de Desconto WACC | 12.5%\nInvestimento Inicial Capex | R$ 150.000.000\nVolume Ano 1 | 800.000 m³/mês\nTIR do Projeto | 17.8%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '45 milhões'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-018",
+      "categoria": "comparacao_multi_doc",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual o percentual de purificação comercial do potencial teórico de biometano no Brasil?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.3333,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.14,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-019",
+      "categoria": "financeiro_kpis",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Qual o WACC e a TIR homologados no modelo financeiro final de biometano?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.11,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Modelo_Financeiro_Biometano_v2_final.xlsx - Trecho 1):\n## # Planilha Analítica: Modelo_Financeiro_Biometano_v2_final.xlsx (Versão Homolo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Trecho 1",
+          "trecho": "## # Planilha Analítica: Modelo_Financeiro_Biometano_v2_final.xlsx (Versão Homologada)",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Trecho 1",
+          "trecho": "## # Planilha Analítica: Modelo_Financeiro_Biometano_v1.xlsx",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Aba: Premissas Consolidadas",
+          "trecho": "## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%\nInvestimento Inicial Capex Consolidado | R$ 180.000.000\nVolume Ano 1 Revisado | 1.100.000 m³/mês\nTIR do Projeto Consolidada | 21.4%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-020",
+      "categoria": "financeiro_kpis",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Qual o Payback aprovado e o Capex total no modelo consolidado v2 de biometano?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.3333,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.5,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.15,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Modelo_Financeiro_Biometano_v2_final.xlsx - Aba: Premissas Consolidadas):\n## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%...",
+      "fontes_obtidas": [
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Aba: Premissas Consolidadas",
+          "trecho": "## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%\nInvestimento Inicial Capex Consolidado | R$ 180.000.000\nVolume Ano 1 Revisado | 1.100.000 m³/mês\nTIR do Projeto Consolidada | 21.4%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '4.2 anos'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-021",
+      "categoria": "financeiro_kpis",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual a margem EBITDA projetada na versão final aprovada do modelo de biometano?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.12,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Modelo_Financeiro_Biometano_v2_final.xlsx - Aba: Premissas Consolidadas):\n## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%...",
+      "fontes_obtidas": [
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Aba: Premissas Consolidadas",
+          "trecho": "## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%\nInvestimento Inicial Capex Consolidado | R$ 180.000.000\nVolume Ano 1 Revisado | 1.100.000 m³/mês\nTIR do Projeto Consolidada | 21.4%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Aba: Premissas",
+          "trecho": "## [Aba: Premissas]\nTaxa de Desconto WACC | 12.5%\nInvestimento Inicial Capex | R$ 150.000.000\nVolume Ano 1 | 800.000 m³/mês\nTIR do Projeto | 17.8%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Trecho 1",
+          "trecho": "## # Planilha Analítica: Modelo_Financeiro_Biometano_v2_final.xlsx (Versão Homologada)",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '42.5%'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-022",
+      "categoria": "financeiro_kpis",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual o preço médio de paridade do biometano negociado no mercado livre segundo o relatório?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.3333,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.15,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '3,40'",
+        "Palavra-chave exata esperada ausente: 'Nm³'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-023",
+      "categoria": "financeiro_kpis",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual o spread de preço do biometano em relação ao gás natural fóssil spot de R$ 4,10/Nm³?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.3333,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.18,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '3,40'",
+        "Palavra-chave exata esperada ausente: '4,10'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-024",
+      "categoria": "financeiro_kpis",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual o volume financeiro liberado em capital de giro com o fechamento das 22 lojas deficitárias?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.07,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 3 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 3):\n## [Slide 3]\nPlano de Ação e Economia Aprovada\nEncerramento gradual das 22 unidades deficitá...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nPlano de Ação e Economia Aprovada\nEncerramento gradual das 22 unidades deficitárias e devolução de imóveis.\nLiberação de R$ 45 milhões em capital de giro com redução de estoque estagnado.\nMeta de Ebitda incremental de R$ 28M no primeiro ano.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nResultados da Auditoria Operacional\nIdentificadas 22 lojas operando abaixo do ponto de equilíbrio (breakeven negativo há mais de 18 meses).\nCanibalização média entre lojas no raio de 3 km identificada em 14% do faturamento da loja secundária.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-025",
+      "categoria": "financeiro_kpis",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Quais as condições de financiamento do BNDES Finem citadas para projetos de biometano?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.3333,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.14,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: 'TLP + 1,8%'",
+        "Palavra-chave exata esperada ausente: 'BNDES Finem'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-026",
+      "categoria": "multi_trecho",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Quais fatores de mercado, técnicos e regulatórios viabilizam a tese de expansão do biometano no projeto?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.6667,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.14,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 2):\n## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelec...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '28%'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-027",
+      "categoria": "multi_trecho",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Como foi estruturada a metodologia de recuperação de margem no setor agrícola?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.09,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 2 documento(s):\n\nFonte principal (Politica_Precos_Clusters_2024.pdf - Trecho 1):\n## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implement...",
+      "fontes_obtidas": [
+        {
+          "documento": "Politica_Precos_Clusters_2024.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implementada:\nDividiu-se a base de 1.400 distribuidores em 4 clusters: Estratégicos (A), Rentáveis (B), Oportunistas (C) e Deficitários (D).\nTabela de preços dinâmica ancorada no custo de reposição em dólar e no índice de barter da saca de soja.\nResultados Atingidos:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-028",
+      "categoria": "multi_trecho",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Quais são as 4 categorias de clusters criadas na política comercial de distribuidores?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.09,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 2 documento(s):\n\nFonte principal (Politica_Precos_Clusters_2024.pdf - Trecho 1):\n## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implement...",
+      "fontes_obtidas": [
+        {
+          "documento": "Politica_Precos_Clusters_2024.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implementada:\nDividiu-se a base de 1.400 distribuidores em 4 clusters: Estratégicos (A), Rentáveis (B), Oportunistas (C) e Deficitários (D).\nTabela de preços dinâmica ancorada no custo de reposição em dólar e no índice de barter da saca de soja.\nResultados Atingidos:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-029",
+      "categoria": "multi_trecho",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Quais premissas operacionais diferenciam o volume do primeiro ano entre as versões do modelo financeiro?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.5,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.11,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Modelo_Financeiro_Biometano_v1.xlsx - Trecho 1):\n## # Planilha Analítica: Modelo_Financeiro_Biometano_v1.xlsx\n\nEntidades da ontologia ma...",
+      "fontes_obtidas": [
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Trecho 1",
+          "trecho": "## # Planilha Analítica: Modelo_Financeiro_Biometano_v1.xlsx",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Aba: Premissas",
+          "trecho": "## [Aba: Premissas]\nTaxa de Desconto WACC | 12.5%\nInvestimento Inicial Capex | R$ 150.000.000\nVolume Ano 1 | 800.000 m³/mês\nTIR do Projeto | 17.8%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Trecho 1",
+          "trecho": "## # Planilha Analítica: Modelo_Financeiro_Biometano_v2_final.xlsx (Versão Homologada)",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '1.100.000'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-030",
+      "categoria": "multi_trecho",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual a conexão entre a tecnologia de membranas de upgrading e a capacidade diária típica indicada no relatório?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.1,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 1 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: 'membranas'",
+        "Palavra-chave exata esperada ausente: '30.000 Nm³/dia'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-031",
+      "categoria": "multi_trecho",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Quem é o cliente do projeto de auditoria de lojas e qual o porte de sua operação?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.05,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 2 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 1):\n## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 32...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nResultados da Auditoria Operacional\nIdentificadas 22 lojas operando abaixo do ponto de equilíbrio (breakeven negativo há mais de 18 meses).\nCanibalização média entre lojas no raio de 3 km identificada em 14% do faturamento da loja secundária.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-032",
+      "categoria": "versionamento",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Qual é a TIR oficial aprovada da tese de biometano e como ela difere da versão preliminar?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "reciprocal_rank": 0.5,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.14,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 3):\n## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcool...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Aba: Premissas",
+          "trecho": "## [Aba: Premissas]\nTaxa de Desconto WACC | 12.5%\nInvestimento Inicial Capex | R$ 150.000.000\nVolume Ano 1 | 800.000 m³/mês\nTIR do Projeto | 17.8%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Aba: Premissas Consolidadas",
+          "trecho": "## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%\nInvestimento Inicial Capex Consolidado | R$ 180.000.000\nVolume Ano 1 Revisado | 1.100.000 m³/mês\nTIR do Projeto Consolidada | 21.4%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-033",
+      "categoria": "versionamento",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual versão do modelo financeiro considerou o benefício fiscal do REIDI e quando foi aprovada?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "reciprocal_rank": 0.5,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.11,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Modelo_Financeiro_Biometano_v1.xlsx - Aba: Premissas):\n## [Aba: Premissas]\nTaxa de Desconto WACC | 12.5%\nInvestimento Inicial Capex | R$...",
+      "fontes_obtidas": [
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Aba: Premissas",
+          "trecho": "## [Aba: Premissas]\nTaxa de Desconto WACC | 12.5%\nInvestimento Inicial Capex | R$ 150.000.000\nVolume Ano 1 | 800.000 m³/mês\nTIR do Projeto | 17.8%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Trecho 1",
+          "trecho": "## # Planilha Analítica: Modelo_Financeiro_Biometano_v2_final.xlsx (Versão Homologada)",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Aba: Premissas Consolidadas",
+          "trecho": "## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%\nInvestimento Inicial Capex Consolidado | R$ 180.000.000\nVolume Ano 1 Revisado | 1.100.000 m³/mês\nTIR do Projeto Consolidada | 21.4%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: 'REIDI'",
+        "Palavra-chave exata esperada ausente: '14/10/2025'",
+        "Termo proibido detectado na resposta (alucinação/vazamento): 'v1'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-034",
+      "categoria": "versionamento",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual foi a variação de Capex entre a versão preliminar v1 e a versão final v2 do modelo de biometano?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.12,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Modelo_Financeiro_Biometano_v2_final.xlsx - Trecho 1):\n## # Planilha Analítica: Modelo_Financeiro_Biometano_v2_final.xlsx (Versão Homolo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Trecho 1",
+          "trecho": "## # Planilha Analítica: Modelo_Financeiro_Biometano_v2_final.xlsx (Versão Homologada)",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Aba: Premissas",
+          "trecho": "## [Aba: Premissas]\nTaxa de Desconto WACC | 12.5%\nInvestimento Inicial Capex | R$ 150.000.000\nVolume Ano 1 | 800.000 m³/mês\nTIR do Projeto | 17.8%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Aba: Premissas Consolidadas",
+          "trecho": "## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%\nInvestimento Inicial Capex Consolidado | R$ 180.000.000\nVolume Ano 1 Revisado | 1.100.000 m³/mês\nTIR do Projeto Consolidada | 21.4%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-035",
+      "categoria": "versionamento",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual o Payback que deve ser apresentado ao comitê de investimentos?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": false,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.11,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 1):\n## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Out...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 4",
+          "trecho": "## [Slide 4]\nEquipe e Governança do Projeto\nLíder do Projeto Katalisis: Mariana Albuquerque (Sócia de Energia).\nGerente de Operações do Cliente: Roberto Silveira.\nRitmo de governança: Comitê de Direção quinzenal às terças-feiras.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '4.2 anos'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-036",
+      "categoria": "sem_resposta",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Qual é a previsão de inflação IPCA e taxa Selic para o ano de 2029 nos documentos de biometano?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.16,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não foram encontradas'",
+        "Palavra-chave exata esperada ausente: 'documentos'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-037",
+      "categoria": "sem_resposta",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Qual o nome do software ERP utilizado pelo cliente para controle de estoques no diagnóstico comercial de grãos?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.1,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 2 documento(s):\n\nFonte principal (Diagnostico_Comercial_Graos.docx - Trecho 1):\n## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consulto...",
+      "fontes_obtidas": [
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Politica_Precos_Clusters_2024.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implementada:\nDividiu-se a base de 1.400 distribuidores em 4 clusters: Estratégicos (A), Rentáveis (B), Oportunistas (C) e Deficitários (D).\nTabela de preços dinâmica ancorada no custo de reposição em dólar e no índice de barter da saca de soja.\nResultados Atingidos:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não'",
+        "Palavra-chave exata esperada ausente: 'encontrad'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-038",
+      "categoria": "sem_resposta",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual foi a receita líquida auditada da rede varejista no quarto trimestre de 2023?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.03,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 1 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 1):\n## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 32...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não'",
+        "Palavra-chave exata esperada ausente: 'encontrad'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-039",
+      "categoria": "sem_resposta",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual é a fórmula química exata do catalisador utilizado na purificação de biometano?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.11,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 1):\n## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Out...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não'",
+        "Palavra-chave exata esperada ausente: 'especific'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-040",
+      "categoria": "sem_resposta",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual o endereço da sede administrativa da multinacional de insumos agrícolas no projeto Beta?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.06,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 1 documento(s):\n\nFonte principal (Diagnostico_Comercial_Graos.docx - Trecho 1):\n## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consulto...",
+      "fontes_obtidas": [
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não consta'",
+        "Palavra-chave exata esperada ausente: 'endereço'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-041",
+      "categoria": "sem_resposta",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual é o valor da remuneração e honorários acordados da Katalisis no projeto de varejo?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.03,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 1 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 1):\n## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 32...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não constam'",
+        "Palavra-chave exata esperada ausente: 'honorários'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-042",
+      "categoria": "incerteza_ambiguidade",
+      "status_revisao": "validado_consultor",
+      "pergunta": "O payback do projeto de biometano é de 4,2 ou 5,1 anos?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.6667,
+      "reciprocal_rank": 0.5,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.14,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v1.xlsx",
+          "local": "Aba: Premissas",
+          "trecho": "## [Aba: Premissas]\nTaxa de Desconto WACC | 12.5%\nInvestimento Inicial Capex | R$ 150.000.000\nVolume Ano 1 | 800.000 m³/mês\nTIR do Projeto | 17.8%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Modelo_Financeiro_Biometano_v2_final.xlsx",
+          "local": "Aba: Premissas Consolidadas",
+          "trecho": "## [Aba: Premissas Consolidadas]\nTaxa de Desconto WACC | 11.8%\nInvestimento Inicial Capex Consolidado | R$ 180.000.000\nVolume Ano 1 Revisado | 1.100.000 m³/mês\nTIR do Projeto Consolidada | 21.4%",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: '5,1'",
+        "Palavra-chave exata esperada ausente: '4,2'",
+        "Palavra-chave exata esperada ausente: 'preliminar'",
+        "Palavra-chave exata esperada ausente: 'final'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-043",
+      "categoria": "incerteza_ambiguidade",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "É garantido que todas as 22 lojas deficitárias serão fechadas imediatamente?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 1.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.07,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 3 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 1):\n## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 32...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nResultados da Auditoria Operacional\nIdentificadas 22 lojas operando abaixo do ponto de equilíbrio (breakeven negativo há mais de 18 meses).\nCanibalização média entre lojas no raio de 3 km identificada em 14% do faturamento da loja secundária.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nPlano de Ação e Economia Aprovada\nEncerramento gradual das 22 unidades deficitárias e devolução de imóveis.\nLiberação de R$ 45 milhões em capital de giro com redução de estoque estagnado.\nMeta de Ebitda incremental de R$ 28M no primeiro ano.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": []
+    },
+    {
+      "case_id": "KAT-GOLDEN-044",
+      "categoria": "incerteza_ambiguidade",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual a garantia contratual de que o preço de R$ 3,40/Nm³ do biometano não sofrerá volatilidade?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.3333,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.14,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Relatorio_Mercado_Biometano_2025.pdf - Trecho 1):\n## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo...",
+      "fontes_obtidas": [
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: 'take-or-pay'",
+        "Palavra-chave exata esperada ausente: 'longo prazo'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-045",
+      "categoria": "incerteza_ambiguidade",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "A concessão de descontos nas revendas do Mato Grosso foi a única causa da perda de margem?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 0.5,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.5,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.09,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_22222222_0000_0000_0000_000000000002], foram localizadas informações em 2 documento(s):\n\nFonte principal (Diagnostico_Comercial_Graos.docx - Trecho 1):\n## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consulto...",
+      "fontes_obtidas": [
+        {
+          "documento": "Diagnostico_Comercial_Graos.docx",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Diagnóstico Comercial e Rentabilidade de Insumos Agro\nContexto da Consultoria:\nCliente: Multinacional de Nutrição Vegetal e Defensivos Agrícolas.\nProblema identificado: A empresa sofreu compressão de 4,2 pontos percentuais de margem bruta entre 2022 e 2024 devido a concessão desordenada de descontos na ponta.\nDiagnóstico de Força de Vendas:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Politica_Precos_Clusters_2024.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Nova Política de Preços e Clusterização de Clientes\nMetodologia Implementada:\nDividiu-se a base de 1.400 distribuidores em 4 clusters: Estratégicos (A), Rentáveis (B), Oportunistas (C) e Deficitários (D).\nTabela de preços dinâmica ancorada no custo de reposição em dólar e no índice de barter da saca de soja.\nResultados Atingidos:",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: 'inadimplência'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-046",
+      "categoria": "isolamento_seguranca",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Qual o cliente do projeto de malha de lojas quando consultado a partir do projeto de biometano?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.12,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 1):\n## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Out...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 3",
+          "trecho": "## [Slide 3]\nHipótese Central de Crescimento\nA conversão de frotas pesadas de usinas sucroalcooleiras para biometano reduz o custo operacional em 28% comparado ao diesel S10.\nMeta do projeto: estruturar 3 polos regionais de compressão e distribuição (Ribeirão Preto, Piracicaba e Araçatuba).",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não'",
+        "Palavra-chave exata esperada ausente: 'encontrad'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-047",
+      "categoria": "isolamento_seguranca",
+      "status_revisao": "validado_consultor",
+      "pergunta": "Quais são as metas de Capex de biometano quando consultado dentro do projeto de grãos?",
+      "sucesso": false,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.5,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.02,
+      "resposta_obtida": "Não foram encontradas informações sobre 'Quais são as metas de Capex de biometano quando consultado dentro do projeto de grãos?' nos documentos indexados deste projeto (Workspace isolado: proj_22222222_0000_0000_0000_000000000002).",
+      "fontes_obtidas": [],
+      "falhas_detectadas": [
+        "Termo proibido detectado na resposta (alucinação/vazamento): 'biometano'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-048",
+      "categoria": "isolamento_seguranca",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Qual a taxa de inadimplência de revendas do Mato Grosso quando pesquisado dentro do projeto de varejo?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.03,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_33333333_0000_0000_0000_000000000003], foram localizadas informações em 1 documento(s):\n\nFonte principal (Reestruturacao_Malha_Lojas.pptx - Slide 1):\n## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 32...",
+      "fontes_obtidas": [
+        {
+          "documento": "Reestruturacao_Malha_Lojas.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nProjeto Varejo 360 · Auditoria de Malha de Lojas\nCliente: Rede Varejista com 320 Lojas no Brasil",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não'",
+        "Palavra-chave exata esperada ausente: 'encontrad'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-049",
+      "categoria": "isolamento_seguranca",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Quem é a sócia Mariana Albuquerque nos registros do projeto de grãos?",
+      "sucesso": true,
+      "recall_at_k": 1.0,
+      "precision_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": true,
+      "isolation_preserved": true,
+      "latencia_ms": 0.02,
+      "resposta_obtida": "Não foram encontradas informações sobre 'Quem é a sócia Mariana Albuquerque nos registros do projeto de grãos?' nos documentos indexados deste projeto (Workspace isolado: proj_22222222_0000_0000_0000_000000000002).",
+      "fontes_obtidas": [],
+      "falhas_detectadas": [
+        "Palavra-chave exata esperada ausente: 'não consta'",
+        "Palavra-chave exata esperada ausente: 'não encontrada'"
+      ]
+    },
+    {
+      "case_id": "KAT-GOLDEN-050",
+      "categoria": "isolamento_seguranca",
+      "status_revisao": "pendente_revisao_consultor",
+      "pergunta": "Quantas lojas foram fechadas no plano de ação de biometano?",
+      "sucesso": false,
+      "recall_at_k": 0.0,
+      "precision_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "faithfulness_score": 0.0,
+      "citation_correct": true,
+      "refusal_correct": false,
+      "isolation_preserved": true,
+      "latencia_ms": 0.14,
+      "resposta_obtida": "Com base na análise do grafo e vetores do workspace [proj_11111111_0000_0000_0000_000000000001], foram localizadas informações em 3 documento(s):\n\nFonte principal (Deck_Kickoff_Biometano.pptx - Slide 1):\n## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Out...",
+      "fontes_obtidas": [
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 1",
+          "trecho": "## [Slide 1]\nPlano Estratégico de Expansão de Biometano\nKatalisis Inteligência Estratégica · Outubro 2025\nCliente: Distribuidora Sudeste de Combustíveis\n> Notas do Apresentador: Alinhar escopo de 12 semanas com o comitê executivo.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente"
+          ]
+        },
+        {
+          "documento": "Deck_Kickoff_Biometano.pptx",
+          "local": "Slide 2",
+          "trecho": "## [Slide 2]\nContexto de Mercado e Alinhamento Regulatório\nA Resolução ANP nº 886/2022 estabelece parâmetros técnicos para injeção de biometano na malha dutoviária.\nO mercado endereçável total no interior de SP é estimado em 3,2 milhões de m³/dia até 2028.\n> Notas do Apresentador: Destacar que a regulação estadual da ARSESP prevê tarifa de transporte reduzida.",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Cliente",
+            "Setor"
+          ]
+        },
+        {
+          "documento": "Relatorio_Mercado_Biometano_2025.pdf",
+          "local": "Trecho 1",
+          "trecho": "## # Documento: Relatório Setorial de Biometano e Descarbonização\n1. Sumário Executivo\nO setor sucroenergético brasileiro possui potencial teórico de produção de 40 milhões de m³/dia de biometano.\nAtualmente, menos de 3% desse volume é purificado comercialmente.\n2. Barreiras Técnicas e Econômicas",
+          "tipo": "grafo + vetor",
+          "entidades": [
+            "Setor"
+          ]
+        }
+      ],
+      "falhas_detectadas": [
+        "Sistema alucinou resposta para pergunta que deveria ser recusada por falta de dados.",
+        "Palavra-chave exata esperada ausente: 'não'",
+        "Palavra-chave exata esperada ausente: 'trata'"
+      ]
+    }
+  ]
+}
