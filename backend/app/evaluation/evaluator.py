@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 import math
 import statistics
 import re
+import zlib
 from typing import Dict, List, Any, Optional
 
 from backend.app.evaluation.models import (
@@ -36,11 +37,12 @@ from backend.app.services.synthesizer import ExecutiveSynthesizer
 
 
 def generate_deterministic_embedding(text: str, dim: int = 1536) -> List[float]:
-    """Gera vetor determinístico normalizado de 1536 dimensões a partir do texto para testes herméticos."""
+    """Gera vetor determinístico normalizado de 1536 dimensões a partir do texto para testes herméticos (independente de PYTHONHASHSEED)."""
     vec = [0.0] * dim
     words = re.findall(r'[a-zA-Z0-9áéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇºª/%-]+', text.lower())
     for i, w in enumerate(words):
-        h = abs(hash(w)) % dim
+        # Utiliza crc32 em vez de hash() nativo (que é randomizado por processo via PYTHONHASHSEED)
+        h = zlib.crc32(w.encode('utf-8')) % dim
         vec[h] += 1.0 / (1.0 + (i * 0.05))
     norm = math.sqrt(sum(x * x for x in vec))
     if norm > 0:

@@ -136,7 +136,8 @@ class HybridSearchService:
             if score > 0:
                 scored.append((score, c))
 
-        scored.sort(key=lambda x: x[0], reverse=True)
+        # Ordenação determinística decrescente por score com desempate por ID
+        scored.sort(key=lambda x: (x[0], x[1].get("id", "")), reverse=True)
         results = []
         for rank, (score, c) in enumerate(scored[:limit], start=1):
             results.append(SearchCandidate(
@@ -207,7 +208,8 @@ class HybridSearchService:
                 if sim > 0.1:
                     scored.append((sim, c))
 
-        scored.sort(key=lambda x: x[0], reverse=True)
+        # Ordenação determinística decrescente por similaridade com desempate por ID
+        scored.sort(key=lambda x: (x[0], x[1].get("id", "")), reverse=True)
         results = []
         for rank, (sim, c) in enumerate(scored[:limit], start=1):
             results.append(SearchCandidate(

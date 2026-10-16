@@ -258,3 +258,34 @@ async def test_recall_exact_match_no_false_positives():
         assert res.precision_at_k == 0.0
 
 
+@pytest.mark.asyncio
+async def test_evaluation_benchmark_is_strictly_deterministic():
+    """Garante que execuções sucessivas da avaliação produzam métricas estritamente idênticas."""
+    # Execução 1
+    evaluator1 = RAGEvaluator()
+    await evaluator1.setup_test_workspaces()
+    report1 = await evaluator1.run_evaluation(config_mode="hybrid_rrf")
+
+    # Execução 2 (instância independente e workspace reindexado)
+    evaluator2 = RAGEvaluator()
+    await evaluator2.setup_test_workspaces()
+    report2 = await evaluator2.run_evaluation(config_mode="hybrid_rrf")
+
+    # Métricas agregadas
+    assert report1.taxa_sucesso_geral == report2.taxa_sucesso_geral
+    assert report1.fidelidade_media == report2.fidelidade_media
+    assert report1.recall_medio_at_k == report2.recall_medio_at_k
+    assert report1.precision_media_at_k == report2.precision_media_at_k
+    assert report1.mrr_medio == report2.mrr_medio
+
+    # Métricas por caso
+    assert len(report1.detalhes_casos) == len(report2.detalhes_casos)
+    for r1, r2 in zip(report1.detalhes_casos, report2.detalhes_casos):
+        assert r1.case_id == r2.case_id
+        assert r1.sucesso == r2.sucesso
+        assert r1.recall_at_k == r2.recall_at_k
+        assert r1.precision_at_k == r2.precision_at_k
+        assert r1.reciprocal_rank == r2.reciprocal_rank
+        assert r1.faithfulness_score == r2.faithfulness_score
+
+
