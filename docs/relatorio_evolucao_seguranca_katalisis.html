@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Relatório Executivo de Evolução Técnica e Segurança - Katalisis RAG</title>
+<style>
+  @page {
+    size: A4;
+    margin: 15mm 15mm 15mm 15mm;
+    @bottom-right {
+      content: counter(page);
+    }
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #1e293b;
+    line-height: 1.5;
+    font-size: 11pt;
+    margin: 0;
+    padding: 0;
+  }
+  .header {
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .title-group h1 {
+    font-size: 18pt;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .title-group p {
+    font-size: 10pt;
+    color: #64748b;
+    margin: 0;
+  }
+  .badge {
+    background-color: #059669;
+    color: #ffffff;
+    font-size: 8.5pt;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    display: inline-block;
+  }
+  .badge-secondary {
+    background-color: #e2e8f0;
+    color: #334155;
+    font-size: 8pt;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .section {
+    margin-bottom: 18px;
+    page-break-inside: avoid;
+  }
+  .section-title {
+    font-size: 12.5pt;
+    font-weight: 700;
+    color: #0f172a;
+    border-left: 4px solid #2563eb;
+    padding-left: 8px;
+    margin-bottom: 10px;
+    margin-top: 14px;
+  }
+  p {
+    margin: 0 0 8px 0;
+  }
+  ul {
+    margin: 4px 0 10px 0;
+    padding-left: 20px;
+  }
+  li {
+    margin-bottom: 5px;
+  }
+  li strong {
+    color: #0f172a;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    margin-top: 8px;
+    margin-bottom: 14px;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  th {
+    background-color: #f1f5f9;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  tr:nth-child(even) {
+    background-color: #f8fafc;
+  }
+  .code-snippet {
+    background-color: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 8.5pt;
+    color: #0f172a;
+    margin: 6px 0 10px 0;
+    white-space: pre-wrap;
+  }
+  .footer {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 8px;
+    font-size: 8pt;
+    color: #94a3b8;
+    text-align: center;
+    margin-top: 25px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title-group">
+    <h1>Katalisis Platform &bull; Relatório Executivo de Segurança & Evolução</h1>
+    <p>Plataforma RAG Especializada para Consultoria Estratégica | Data: 16 de Outubro de 2026</p>
+  </div>
+  <div>
+    <span class="badge">148 Testes Passing &bull; 100% Sucesso</span>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">1. Visão Geral Executiva</div>
+  <p>
+    Neste ciclo, foi realizada uma evolução profunda de <strong>blindagem de segurança, controle de acesso estrito (RBAC/ABAC), auditoria de integridade e resiliência de engenharia de dados</strong> em toda a pilha da Plataforma Katalisis. 
+    As alterações cobrem o ciclo completo: desde o motor PostgreSQL no Supabase, passando pelas regras de autorização do FastAPI, até as integrações analíticas via FastMCP (Claude Desktop) e execução da Busca Híbrida sob RLS com JWT de usuário.
+  </p>
+</div>
+
+<div class="section">
+  <div class="section-title">2. Segurança de Banco de Dados & PostgreSQL (RLS & Triggers)</div>
+  <ul>
+    <li><strong>Mitigação de Search-Path Hijacking:</strong> Todas as funções SQL e triggers (<code>is_member</code>, <code>match_trechos_*</code>, triggers de proteção e sincronização) foram blindadas com <code>SET search_path = ''</code> e chamadas estritamente qualificadas com schema (<code>public.</code>, <code>extensions.</code>).</li>
+    <li><strong>Proteção contra Escalonamento de Papel (<code>perfis.papel</code>):</strong> Implementação do trigger <code>trg_perfis_papel_protect</code> como <code>SECURITY INVOKER</code>. Apenas administradores confirmados ou processos de sistema (<code>current_user IN ('service_role', 'postgres')</code>) podem alterar papéis. Inserções de usuários comuns forçam o menor privilégio (<code>consultor</code>).</li>
+    <li><strong>Gatilho Atômico de Criador & Membro Líder (<code>trg_projetos_criador_membro_sync</code>):</strong> Trigger <code>AFTER INSERT</code> em <code>projetos</code> que vincula atomicamente o criador como membro <code>lider</code> em <code>public.projeto_membros</code> sob <code>SECURITY DEFINER</code>, garantindo atomicidade transacional e integridade relacional.</li>
+    <li><strong>Policy de Inserção de Projetos Blindada:</strong> A política <code>Gerentes e sócios criam projetos</code> passou a exigir estritamente <code>WITH CHECK (criado_por = auth.uid() AND ...)</code>, e a coluna <code>projetos.criado_por</code> foi tornada <code>NOT NULL</code>.</li>
+    <li><strong>Exigência de Usuário Ativo em Banco:</strong> A função central de RLS <code>is_member</code> passou a exigir <code>p.ativo = true</code> em ambos os ramos (membros de projeto e sócios/admins).</li>
+  </ul>
+</div>
+
+<div class="section">
+  <div class="section-title">3. Autorização e Controle de Acesso no Backend (FastAPI / Auth)</div>
+  <ul>
+    <li><strong>Unificação em <code>verify_project_membership</code>:</strong> A regra de acesso foi centralizada no backend e alinhada 100% à lógica de RLS do banco: valida existência do projeto, perfil ativo do usuário e pertencimento ativo (membro ou sócio/admin). O atalho vulnerável por <code>criado_por</code> foi removido.</li>
+    <li><strong>Prevenção contra Enumeração de Projetos (HTTP 404):</strong> Retorno padronizado de erro <code>404 Not Found</code> tanto para projetos inexistentes quanto para usuários não autorizados ou desativados (eliminando respostas <code>403 Forbidden</code> que vazavam a existência de IDs para atacantes).</li>
+    <li><strong>Validação de Cliente Supabase do Usuário:</strong> Garantido que <code>get_supabase_client(access_token=...)</code> utilize sempre a <code>SUPABASE_ANON_KEY</code> como chave base e aplique o JWT do usuário via <code>client.postgrest.auth(access_token)</code>. Criados testes que quebram o build caso o cliente de usuário seja instanciado com <code>service_role</code>.</li>
+  </ul>
+</div>
+
+<div class="section">
+  <div class="section-title">4. Busca Híbrida Sob RLS com JWT (Postgres FTS + pgvector)</div>
+  <ul>
+    <li><strong>Conversão para SECURITY INVOKER:</strong> As funções RPC <code>match_trechos_fts</code>, <code>match_trechos_vector</code> e <code>match_trechos_hybrid</code> foram alteradas para <code>SECURITY INVOKER</code>, com <code>REVOKE EXECUTE ... FROM PUBLIC, anon</code> e <code>GRANT ... TO authenticated, service_role</code>.</li>
+    <li><strong>Execução com User Client:</strong> Na rota de consulta RAG (<code>POST /projects/{id}/query</code>), a busca híbrida recebe e executa com o cliente Supabase do próprio usuário logado (<code>user_client</code>), garantindo que as políticas de RLS da tabela <code>trechos</code> sejam avaliadas em nível de linha com o <code>auth.uid()</code> do consultor.</li>
+  </ul>
+</div>
+
+<div class="section">
+  <div class="section-title">5. Governança de Integrações Externas & API Keys (Servidor MCP)</div>
+  <ul>
+    <li><strong>Rastreamento e Expiração Temporal:</strong> Tabela <code>api_keys</code> enriquecida com <code>criado_por UUID REFERENCES auth.users</code> e <code>expira_em TIMESTAMPTZ</code> (validade padrão configurada para 90 dias).</li>
+    <li><strong>Gestão Restrita:</strong> Criação, listagem e revogação de chaves restritas a sócios, admins e ao líder/responsável pelo projeto.</li>
+    <li><strong>Validação Dinâmica em Tempo de Execução:</strong> A cada requisição de ferramentas do MCP (Claude Desktop), o servidor valida se a chave foi revogada, se expirou, se o criador existe (rejeita órfãs com <code>criado_por IS NULL</code>), se está ativo na firma (<code>ativo = True</code>) e se ainda mantém prerrogativas ativas de líder ou sócio no projeto.</li>
+  </ul>
+</div>
+
+<div class="section">
+  <div class="section-title">6. Avaliação RAG, Benchmark & Resiliência</div>
+  <ul>
+    <li><strong>Determinismo Estrito no Evaluator:</strong> Substituição do hashing nativo por CRC32 determinístico independente de sementes randômicas de processo (<code>PYTHONHASHSEED</code>).</li>
+    <li><strong>Correção Métrica de Recall@K:</strong> Cálculo corrigido para intervalo estrito <code>[0, 1]</code> sem cortes artificiais.</li>
+    <li><strong>Síntese Executiva com Fallback Estruturado:</strong> Integração com GPT-4o-mini orientada à ontologia de negócios Katalisis, com ativação auditável de <code>modo_fallback</code> determinístico em caso de instabilidade na API da OpenAI.</li>
+  </ul>
+</div>
+
+<div class="section">
+  <div class="section-title">7. Histórico dos Commits Implementados Hoje</div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 14%;">Hash</th>
+        <th style="width: 26%;">Escopo</th>
+        <th>Descrição & Impacto de Segurança</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>88cf1e5</code></td>
+        <td><code>fix(db)</code></td>
+        <td>Torna coluna <code>projetos.criado_por</code> obrigatória (<code>NOT NULL</code>).</td>
+      </tr>
+      <tr>
+        <td><code>c59f87d</code></td>
+        <td><code>fix(security)</code></td>
+        <td>Adiciona <code>criado_por = auth.uid()</code> na policy de INSERT de projetos.</td>
+      </tr>
+      <tr>
+        <td><code>cc851fd</code></td>
+        <td><code>feat(auth)</code></td>
+        <td>Exige usuário ativo (<code>ativo = true</code>) em <code>is_member</code>, <code>verify_project_membership</code> e MCP.</td>
+      </tr>
+      <tr>
+        <td><code>ea08fcc</code></td>
+        <td><code>test(security)</code></td>
+        <td>Testes unitários garantindo uso de chave anon para usuário e rejeição de API keys órfãs.</td>
+      </tr>
+      <tr>
+        <td><code>f8d1e4e</code></td>
+        <td><code>feat(search)</code></td>
+        <td>Executa busca híbrida com cliente do usuário autenticado (JWT / RLS INVOKER).</td>
+      </tr>
+      <tr>
+        <td><code>66370cf</code></td>
+        <td><code>feat(api-keys)</code></td>
+        <td>Adiciona <code>criado_por</code>, <code>expira_em</code> (90 dias) e checagem dinâmica no servidor MCP.</td>
+      </tr>
+      <tr>
+        <td><code>ee8feaa</code></td>
+        <td><code>feat(auth)</code></td>
+        <td>Trigger atômico de membro líder, <code>verify_project_membership</code> estrito e 7 novos testes.</td>
+      </tr>
+      <tr>
+        <td><code>dbba63e</code></td>
+        <td><code>fix(db)</code></td>
+        <td>Trigger de proteção contra escalonamento de privilégio de papel em <code>perfis</code>.</td>
+      </tr>
+      <tr>
+        <td><code>fad8583</code></td>
+        <td><code>fix(security)</code></td>
+        <td>Blinda <code>search_path</code> de <code>is_member</code>, converte RPCs para <code>SECURITY INVOKER</code> e restringe permissões.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <div class="section-title">8. Status da Suíte de Testes Automatizados</div>
+  <p>
+    Ao término de todas as intervenções e refatorações, a suíte de testes unitários e de integração obteve <strong>100% de aprovação</strong>:
+  </p>
+  <div class="code-snippet">
+============================= 148 passed, 2 warnings in 6.89s =============================
+Plataforma: macOS | Python: 3.11.17 | Pytest: 8.3.4 | Status: TOTALMENTE OPERACIONAL
+  </div>
+</div>
+
+<div class="footer">
+  Katalisis Consultoria Estratégica &bull; Relatório Gerado Automaticamente pela Engenharia de RAG &bull; Outubro/2026
+</div>
+
+</body>
+</html>

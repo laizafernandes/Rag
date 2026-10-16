@@ -240,6 +240,24 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className={montserrat.variable}>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.__katalisis_bip_prompt = null;
+              window.addEventListener('beforeinstallprompt', function(e) {
+                e.preventDefault();
+                window.__katalisis_bip_prompt = e;
+                window.dispatchEvent(new CustomEvent('katalisis:can-install', { detail: { available: true } }));
+              });
+              window.addEventListener('appinstalled', function() {
+                window.__katalisis_bip_prompt = null;
+                window.dispatchEvent(new CustomEvent('katalisis:app-installed-status', { detail: { installed: true } }));
+              });
+            `,
+          }}
+        />
+      </head>
       <body className={`min-h-[100dvh] bg-background text-text-primary antialiased font-sans ${montserrat.className}`}>
         <PwaManager />
         <AppShell>{children}</AppShell>

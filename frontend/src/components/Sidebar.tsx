@@ -20,6 +20,7 @@ import {
   User,
   Download,
 } from "lucide-react";
+import { isAppInstalled, detectInstallTarget } from "@/lib/pwa";
 import KatalisisLogo, { KatalisisSymbol } from "./KatalisisLogo";
 
 interface SidebarProps {
@@ -38,19 +39,36 @@ export default function Sidebar({
   const pathname = usePathname();
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [canInstall, setCanInstall] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const isStandalone =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        (window.navigator as any).standalone === true;
-      setIsInstalled(isStandalone);
+      const checkStatus = () => {
+        const installed = isAppInstalled();
+        setIsInstalled(installed);
+        const target = detectInstallTarget();
+        setCanInstall(!installed && target !== "unsupported");
+      };
+      checkStatus();
 
       const handleInstalled = (e: any) => {
-        if (e.detail?.installed) setIsInstalled(true);
+        if (e.detail?.installed) {
+          setIsInstalled(true);
+          setCanInstall(false);
+        }
       };
+      const handleCanInstall = () => {
+        if (!isAppInstalled()) {
+          setCanInstall(true);
+        }
+      };
+
       window.addEventListener("katalisis:app-installed-status", handleInstalled);
-      return () => window.removeEventListener("katalisis:app-installed-status", handleInstalled);
+      window.addEventListener("katalisis:can-install", handleCanInstall);
+      return () => {
+        window.removeEventListener("katalisis:app-installed-status", handleInstalled);
+        window.removeEventListener("katalisis:can-install", handleCanInstall);
+      };
     }
   }, []);
 
@@ -253,7 +271,7 @@ export default function Sidebar({
 
             {/* Rodapé / Sessão Mobile */}
             <div className="p-4 border-t border-white/10 bg-white/[0.02] space-y-3">
-              {!isInstalled && (
+              {!isInstalled && canInstall && (
                 <button
                   type="button"
                   onClick={() => {
@@ -448,7 +466,7 @@ export default function Sidebar({
           {userEmail ? (
             isCollapsed ? (
               <div className="flex flex-col items-center gap-2">
-                {!isInstalled && (
+                {!isInstalled && canInstall && (
                   <button
                     type="button"
                     onClick={() => window.dispatchEvent(new CustomEvent("katalisis:request-install"))}
@@ -487,7 +505,7 @@ export default function Sidebar({
               </div>
             ) : (
               <div className="space-y-2.5">
-                {!isInstalled && (
+                {!isInstalled && canInstall && (
                   <button
                     type="button"
                     onClick={() => window.dispatchEvent(new CustomEvent("katalisis:request-install"))}
@@ -531,7 +549,7 @@ export default function Sidebar({
             )
           ) : isCollapsed ? (
             <div className="flex flex-col items-center gap-2">
-              {!isInstalled && (
+              {!isInstalled && canInstall && (
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent("katalisis:request-install"))}
@@ -563,7 +581,7 @@ export default function Sidebar({
             </div>
           ) : (
             <div className="space-y-2">
-              {!isInstalled && (
+              {!isInstalled && canInstall && (
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent("katalisis:request-install"))}
