@@ -10,9 +10,9 @@ CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA extensions;
 
 -- Wrapper IMMUTABLE para unaccent especificando o dicionário explicitamente
 -- search_path vazio ('') para proteção estrita contra hijacking de caminho de busca
-CREATE OR REPLACE FUNCTION public.immutable_unaccent(pg_catalog.text)
-RETURNS pg_catalog.text AS $$
-    SELECT extensions.unaccent('extensions.unaccent'::pg_catalog.regdictionary, $1);
+CREATE OR REPLACE FUNCTION public.immutable_unaccent(text)
+RETURNS text AS $$
+    SELECT extensions.unaccent('extensions.unaccent'::regdictionary, $1);
 $$ LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT
 SET search_path = '';
 
@@ -38,29 +38,29 @@ CREATE INDEX IF NOT EXISTS idx_trechos_busca_gin ON public.trechos USING gin(bus
 
 -- 1. Função de Busca Textual (PostgreSQL Full-Text Search com unaccent, ts_rank_cd e boosting exato)
 CREATE OR REPLACE FUNCTION public.match_trechos_fts(
-    p_projeto_id pg_catalog.uuid,
-    p_query pg_catalog.text,
-    p_limit pg_catalog.int DEFAULT 20
+    p_projeto_id uuid,
+    p_query text,
+    p_limit integer DEFAULT 20
 )
 RETURNS TABLE (
-    id pg_catalog.uuid,
-    documento_id pg_catalog.uuid,
-    projeto_id pg_catalog.uuid,
-    local pg_catalog.text,
-    conteudo pg_catalog.text,
-    chunk_index pg_catalog.int,
-    tipo_conteudo pg_catalog.text,
-    documento_versao pg_catalog.text,
-    metadados pg_catalog.jsonb,
-    fts_score pg_catalog.real,
-    rank pg_catalog.int
+    id uuid,
+    documento_id uuid,
+    projeto_id uuid,
+    local text,
+    conteudo text,
+    chunk_index integer,
+    tipo_conteudo text,
+    documento_versao text,
+    metadados jsonb,
+    fts_score real,
+    rank integer
 )
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE
-    v_clean_query pg_catalog.text := public.immutable_unaccent(pg_catalog.coalesce(p_query, ''));
+    v_clean_query text := public.immutable_unaccent(pg_catalog.coalesce(p_query, ''));
 BEGIN
     RETURN QUERY
     WITH scored AS (
@@ -78,7 +78,7 @@ BEGIN
                 pg_catalog.ts_rank_cd(t.busca, pg_catalog.websearch_to_tsquery('portuguese', v_clean_query)) +
                 -- Boost para termos técnicos ou siglas exatas encontradas no texto (ex: WACC, REIDI, ANP)
                 CASE WHEN public.immutable_unaccent(t.conteudo) ILIKE '%' || v_clean_query || '%' THEN 0.5 ELSE 0.0 END
-            )::pg_catalog.real AS fts_score
+            )::real AS fts_score
         FROM public.trechos t
         JOIN public.documentos d ON d.id = t.documento_id
         WHERE t.projeto_id = p_projeto_id
@@ -101,29 +101,29 @@ BEGIN
         s.documento_versao,
         s.metadados,
         s.fts_score,
-        (pg_catalog.row_number() OVER (ORDER BY s.fts_score DESC))::pg_catalog.int AS rank
+        (pg_catalog.row_number() OVER (ORDER BY s.fts_score DESC))::integer AS rank
     FROM scored s;
 END;
 $$;
 
 -- 2. Função de Busca Vetorial (Similaridade por Cosseno via pgvector)
 CREATE OR REPLACE FUNCTION public.match_trechos_vector(
-    p_projeto_id pg_catalog.uuid,
+    p_projeto_id uuid,
     p_query_embedding extensions.vector,
-    p_limit pg_catalog.int DEFAULT 20
+    p_limit integer DEFAULT 20
 )
 RETURNS TABLE (
-    id pg_catalog.uuid,
-    documento_id pg_catalog.uuid,
-    projeto_id pg_catalog.uuid,
-    local pg_catalog.text,
-    conteudo pg_catalog.text,
-    chunk_index pg_catalog.int,
-    tipo_conteudo pg_catalog.text,
-    documento_versao pg_catalog.text,
-    metadados pg_catalog.jsonb,
-    similarity pg_catalog.real,
-    rank pg_catalog.int
+    id uuid,
+    documento_id uuid,
+    projeto_id uuid,
+    local text,
+    conteudo text,
+    chunk_index integer,
+    tipo_conteudo text,
+    documento_versao text,
+    metadados jsonb,
+    similarity real,
+    rank integer
 )
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -142,7 +142,7 @@ BEGIN
             t.tipo_conteudo,
             t.documento_versao,
             t.metadados,
-            (1.0 - (t.embedding OPERATOR(extensions.<=>) p_query_embedding))::pg_catalog.real AS similarity
+            (1.0 - (t.embedding OPERATOR(extensions.<=>) p_query_embedding))::real AS similarity
         FROM public.trechos t
         JOIN public.documentos d ON d.id = t.documento_id
         WHERE t.projeto_id = p_projeto_id
@@ -162,32 +162,32 @@ BEGIN
         s.documento_versao,
         s.metadados,
         s.similarity,
-        (pg_catalog.row_number() OVER (ORDER BY s.similarity DESC))::pg_catalog.int AS rank
+        (pg_catalog.row_number() OVER (ORDER BY s.similarity DESC))::integer AS rank
     FROM scored s;
 END;
 $$;
 
 -- 3. Função de Busca Híbrida com Reciprocal Rank Fusion (RRF) no PostgreSQL
 CREATE OR REPLACE FUNCTION public.match_trechos_hybrid(
-    p_projeto_id pg_catalog.uuid,
-    p_query pg_catalog.text,
+    p_projeto_id uuid,
+    p_query text,
     p_query_embedding extensions.vector DEFAULT NULL,
-    p_k pg_catalog.int DEFAULT 60,
-    p_limit pg_catalog.int DEFAULT 8
+    p_k integer DEFAULT 60,
+    p_limit integer DEFAULT 8
 )
 RETURNS TABLE (
-    id pg_catalog.uuid,
-    documento_id pg_catalog.uuid,
-    projeto_id pg_catalog.uuid,
-    local pg_catalog.text,
-    conteudo pg_catalog.text,
-    chunk_index pg_catalog.int,
-    tipo_conteudo pg_catalog.text,
-    documento_versao pg_catalog.text,
-    metadados pg_catalog.jsonb,
-    rrf_score pg_catalog.float8,
-    fts_rank pg_catalog.int,
-    vector_rank pg_catalog.int
+    id uuid,
+    documento_id uuid,
+    projeto_id uuid,
+    local text,
+    conteudo text,
+    chunk_index integer,
+    tipo_conteudo text,
+    documento_versao text,
+    metadados jsonb,
+    rrf_score float8,
+    fts_rank integer,
+    vector_rank integer
 )
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -241,7 +241,7 @@ BEGIN
             (
                 pg_catalog.coalesce(1.0 / (p_k + f.f_rank), 0.0) +
                 pg_catalog.coalesce(1.0 / (p_k + v.v_rank), 0.0)
-            )::pg_catalog.float8 AS rrf_score
+            )::float8 AS rrf_score
         FROM fts_res f
         FULL OUTER JOIN vec_res v ON f.id = v.id
     )
@@ -265,10 +265,10 @@ END;
 $$;
 
 -- 4. Governança de Execução: Revogação de Acesso Anônimo/Público e Concessão Restrita
-REVOKE EXECUTE ON FUNCTION public.match_trechos_fts(pg_catalog.uuid, pg_catalog.text, pg_catalog.int) FROM PUBLIC, anon;
-REVOKE EXECUTE ON FUNCTION public.match_trechos_vector(pg_catalog.uuid, extensions.vector, pg_catalog.int) FROM PUBLIC, anon;
-REVOKE EXECUTE ON FUNCTION public.match_trechos_hybrid(pg_catalog.uuid, pg_catalog.text, extensions.vector, pg_catalog.int, pg_catalog.int) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.match_trechos_fts(uuid, text, integer) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.match_trechos_vector(uuid, extensions.vector, integer) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.match_trechos_hybrid(uuid, text, extensions.vector, integer, integer) FROM PUBLIC, anon;
 
-GRANT EXECUTE ON FUNCTION public.match_trechos_fts(pg_catalog.uuid, pg_catalog.text, pg_catalog.int) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.match_trechos_vector(pg_catalog.uuid, extensions.vector, pg_catalog.int) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.match_trechos_hybrid(pg_catalog.uuid, pg_catalog.text, extensions.vector, pg_catalog.int, pg_catalog.int) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.match_trechos_fts(uuid, text, integer) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.match_trechos_vector(uuid, extensions.vector, integer) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.match_trechos_hybrid(uuid, text, extensions.vector, integer, integer) TO authenticated, service_role;
