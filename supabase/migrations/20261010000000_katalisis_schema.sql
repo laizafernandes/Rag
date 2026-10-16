@@ -72,7 +72,7 @@ create table if not exists projetos (
   fim date,
   status text not null default 'andamento' check (status in ('andamento', 'encerramento', 'encerrado')),
   oportunidade_id uuid,                  -- Referência ao funil comercial
-  criado_por uuid references perfis(id),
+  criado_por uuid not null references perfis(id),
   criado_em timestamptz default now(),
   atualizado_em timestamptz default now()
 );
