@@ -223,8 +223,10 @@ class RAGEvaluator:
         k = max(1, len(retrieved_docs))
         if expected_docs:
             hits = [d for d in retrieved_docs if any(ed in d for ed in expected_docs)]
-            recall_at_k = len(set(hits)) / len(expected_docs)
-            precision_at_k = len(hits) / k if k > 0 else 0.0
+            # Recall@K mede a proporção de documentos esperados que foram efetivamente recuperados (0 <= recall <= 1)
+            matched_expected = [ed for ed in expected_docs if any(ed in rd for rd in retrieved_docs)]
+            recall_at_k = min(1.0, max(0.0, len(matched_expected) / len(expected_docs)))
+            precision_at_k = min(1.0, max(0.0, len(hits) / k)) if k > 0 else 0.0
 
             rr = 0.0
             for rank, r_doc in enumerate(retrieved_docs, start=1):

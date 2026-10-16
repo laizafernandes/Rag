@@ -205,3 +205,23 @@ async def test_run_evaluator_generates_baseline_report():
     assert len(report.principais_gargalos) >= 3
     assert len(report.bloqueios_e_limitacoes) >= 2
     assert len(report.recomendacoes_prioritarias) >= 3
+
+
+@pytest.mark.asyncio
+async def test_recall_at_k_strictly_bounded_between_0_and_1():
+    """Garante que a métrica Recall@K seja matematicamente válida: 0.0 <= recall <= 1.0, mesmo com múltiplos chunks por documento."""
+    evaluator = RAGEvaluator()
+    await evaluator.setup_test_workspaces()
+
+    # Avalia em modo híbrido
+    summary = await evaluator.run_evaluation(config_mode="hybrid_rrf")
+
+    # 1. Valida a média global
+    assert 0.0 <= summary.recall_medio_at_k <= 1.0, f"Recall médio inválido: {summary.recall_medio_at_k}"
+
+    # 2. Avalia cada caso individualmente
+    for case in evaluator.cases:
+        res = await evaluator.evaluate_case(case, config_mode="hybrid_rrf")
+        assert 0.0 <= res.recall_at_k <= 1.0, f"Caso {case.id} com Recall@K fora dos limites [0, 1]: {res.recall_at_k}"
+        assert 0.0 <= res.precision_at_k <= 1.0, f"Caso {case.id} com Precision@K fora dos limites [0, 1]: {res.precision_at_k}"
+
