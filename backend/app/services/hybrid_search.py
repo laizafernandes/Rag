@@ -294,7 +294,7 @@ class HybridSearchService:
         use_reranker = enable_reranker if enable_reranker is not None else self.reranker.enabled
         if use_reranker and rrf_results:
             dict_candidates = [c.model_dump() for c in rrf_results]
-            reranked_dicts = self.reranker.rerank(query, dict_candidates, top_n=limit)
+            reranked_dicts = self.reranker.rerank(query, dict_candidates, top_n=limit, enabled=True)
             return [SearchCandidate(**d) for d in reranked_dicts]
 
         return rrf_results[:limit]

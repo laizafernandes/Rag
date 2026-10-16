@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-16T11:07:50.294358+00:00",
+  "timestamp": "2026-10-16T11:12:06.375913+00:00",
   "total_casos_avaliados": 50,
   "configuracoes": {
     "A_rag_baseline": {
@@ -12,7 +12,7 @@
       "acuracia_recusa": 0.82,
       "taxa_vazamento_isolamento": 0.0,
       "latencia_media_ms": 0.11,
-      "latencia_p95_ms": 0.17
+      "latencia_p95_ms": 0.16
     },
     "B_fts_only": {
       "taxa_sucesso_geral": 0.54,
@@ -24,43 +24,43 @@
       "acuracia_recusa": 0.78,
       "taxa_vazamento_isolamento": 0.0,
       "latencia_media_ms": 0.19,
-      "latencia_p95_ms": 0.29
+      "latencia_p95_ms": 0.3
     },
     "C_vector_only": {
-      "taxa_sucesso_geral": 0.5,
-      "recall_medio_at_k": 0.74,
-      "precision_media_at_k": 0.4535,
-      "mrr_medio": 0.6833,
-      "fidelidade_media": 0.575,
-      "acuracia_citacoes": 0.98,
+      "taxa_sucesso_geral": 0.48,
+      "recall_medio_at_k": 0.73,
+      "precision_media_at_k": 0.451,
+      "mrr_medio": 0.6832,
+      "fidelidade_media": 0.545,
+      "acuracia_citacoes": 0.96,
       "acuracia_recusa": 0.78,
       "taxa_vazamento_isolamento": 0.0,
-      "latencia_media_ms": 1.82,
-      "latencia_p95_ms": 2.61
+      "latencia_media_ms": 2.61,
+      "latencia_p95_ms": 3.47
     },
     "D_hybrid_rrf": {
       "taxa_sucesso_geral": 0.56,
       "recall_medio_at_k": 0.78,
-      "precision_media_at_k": 0.4525,
+      "precision_media_at_k": 0.45,
       "mrr_medio": 0.75,
       "fidelidade_media": 0.6133,
       "acuracia_citacoes": 1.0,
       "acuracia_recusa": 0.78,
       "taxa_vazamento_isolamento": 0.0,
-      "latencia_media_ms": 12.24,
-      "latencia_p95_ms": 11.86
+      "latencia_media_ms": 11.74,
+      "latencia_p95_ms": 14.82
     },
     "E_hybrid_rrf_rerank": {
       "taxa_sucesso_geral": 0.56,
       "recall_medio_at_k": 0.78,
-      "precision_media_at_k": 0.4525,
-      "mrr_medio": 0.75,
+      "precision_media_at_k": 0.45,
+      "mrr_medio": 0.74,
       "fidelidade_media": 0.6133,
       "acuracia_citacoes": 1.0,
       "acuracia_recusa": 0.78,
       "taxa_vazamento_isolamento": 0.0,
-      "latencia_media_ms": 7.98,
-      "latencia_p95_ms": 9.32
+      "latencia_media_ms": 7.88,
+      "latencia_p95_ms": 9.4
     }
   }
 }

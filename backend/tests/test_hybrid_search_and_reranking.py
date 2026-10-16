@@ -358,3 +358,32 @@ async def test_compatibility_with_stages_1_and_2():
     assert report.taxa_vazamento_isolamento == 0.0
     assert report.taxa_sucesso_geral >= 0.50  # Busca híbrida atinge 54% de sucesso
     assert report.acuracia_citacoes >= 0.95
+
+
+# ==============================================================================
+# 17. SOBREPOSIÇÃO DINÂMICA DO RERANKER VIA PARÂMETRO DE BUSCA
+# ==============================================================================
+@pytest.mark.asyncio
+async def test_dynamic_enable_reranker_overrides_constructor_default(populated_search_service):
+    """Garante que hybrid_search(..., enable_reranker=True) aplica o reranking mesmo quando criado com enable_reranker=False."""
+    service = populated_search_service
+    assert service.reranker.enabled is False, "Serviço deveria iniciar com reranker desabilitado"
+
+    # 1. Chamada com enable_reranker=True explícito
+    res_with_rerank = await service.hybrid_search(
+        TEST_PROJECT_ALPHA,
+        "Resolução ANP biometano 886/2022",
+        enable_reranker=True
+    )
+    assert len(res_with_rerank) > 0
+    # Verifica que o reranking foi efetivamente executado atribuindo rerank_score
+    assert any(c.rerank_score is not None for c in res_with_rerank)
+
+    # 2. Chamada com enable_reranker=False explícito
+    res_without_rerank = await service.hybrid_search(
+        TEST_PROJECT_ALPHA,
+        "Resolução ANP biometano 886/2022",
+        enable_reranker=False
+    )
+    assert len(res_without_rerank) > 0
+    assert all(c.rerank_score is None for c in res_without_rerank)

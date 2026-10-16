@@ -88,16 +88,19 @@ class RerankerService:
         self,
         query: str,
         candidates: List[Dict[str, Any]],
-        top_n: int = 8
+        top_n: int = 8,
+        enabled: Optional[bool] = None
     ) -> List[Dict[str, Any]]:
         """
         Reordena até 20 candidatos da busca híbrida e seleciona os top_n mais relevantes.
         Em caso de falha ou erro, aplica fallback seguro preservando a ordem original do RRF.
+        O parâmetro enabled sobrepõe a configuração padrão da instância.
         """
         if not candidates:
             return []
 
-        if not self.enabled:
+        is_enabled = enabled if enabled is not None else self.enabled
+        if not is_enabled:
             return candidates[:top_n]
 
         try:
