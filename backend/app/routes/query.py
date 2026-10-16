@@ -52,7 +52,7 @@ async def query_project(
     # Verificar se o projeto possui documentos cadastrados
     docs_res = supabase.table("documentos").select("id, nome, status").eq("projeto_id", str(project_id)).execute()
     docs = docs_res.data or []
-    prontos = [d for d in docs if d["status"] == "pronto"]
+    prontos = [d for d in docs if d.get("status") == "pronto"]
 
     if not prontos and settings.SUPABASE_ANON_KEY != "anon-key-placeholder":
         return QueryResponse(
@@ -63,10 +63,20 @@ async def query_project(
         )
 
     # 1. Executa busca híbrida (FTS + Vetor com RRF e Reranking) sobre a tabela trechos
+    # Usa o cliente Supabase autenticado com o JWT do usuário para que o RLS em trechos seja aplicado
+    user_token = current_user.get("token")
+    user_client = None
+    if user_token:
+        try:
+            user_client = get_supabase_client(access_token=user_token)
+        except Exception:
+            user_client = None
+
     hybrid_results = await hybrid_search_service.hybrid_search(
         project_id=str(project_id),
         query=req.query,
-        enable_reranker=req.rerank
+        enable_reranker=req.rerank,
+        supabase_client=user_client
     )
 
     if hybrid_results:

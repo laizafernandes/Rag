@@ -12,7 +12,8 @@ def override_get_current_user():
         "id": "00000000-0000-0000-0000-000000000001",
         "email": "consultor@katalisis.com.br",
         "role": "authenticated",
-        "user_metadata": {"nome": "Marina Costa", "cargo": "Gerente de Projetos"}
+        "user_metadata": {"nome": "Marina Costa", "cargo": "Gerente de Projetos"},
+        "token": "mock-test-token-00000000-0000-0000-0000-000000000001"
     }
     yield
     app.dependency_overrides.pop(get_current_user, None)

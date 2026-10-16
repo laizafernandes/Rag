@@ -387,3 +387,42 @@ async def test_dynamic_enable_reranker_overrides_constructor_default(populated_s
     )
     assert len(res_without_rerank) > 0
     assert all(c.rerank_score is None for c in res_without_rerank)
+
+
+# ==============================================================================
+# 18. EXECUÇÃO DE BUSCA COM CLIENTE DO USUÁRIO (JWT / SECURITY INVOKER)
+# ==============================================================================
+@pytest.mark.asyncio
+async def test_hybrid_search_with_user_client_rpc():
+    """Garante que hybrid_search repasse o user_client fornecido para RPCs no Postgres."""
+    service = HybridSearchService()
+    mock_user_client = MagicMock()
+    mock_rpc = MagicMock()
+    mock_user_client.rpc.return_value = mock_rpc
+    mock_rpc.execute.return_value.data = [
+        {
+            "id": "c-1",
+            "documento_id": "doc-1",
+            "projeto_id": "proj-1",
+            "local": "Slide 1",
+            "conteudo": "Conteúdo do trecho sob RLS do usuário",
+            "metadados": {"doc_name": "manual.pdf"},
+            "rank": 1,
+            "fts_score": 0.95
+        }
+    ]
+
+    results = await service.hybrid_search(
+        project_id="proj-1",
+        query="conteudo teste",
+        supabase_client=mock_user_client
+    )
+
+    assert len(results) == 1
+    assert results[0].id == "c-1"
+    assert results[0].conteudo == "Conteúdo do trecho sob RLS do usuário"
+    mock_user_client.rpc.assert_called_once_with(
+        "match_trechos_fts",
+        {"p_projeto_id": "proj-1", "p_query": "conteudo teste", "p_limit": 20}
+    )
+

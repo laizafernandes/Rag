@@ -75,16 +75,18 @@ class HybridSearchService:
         self,
         project_id: str,
         query: str,
-        limit: int = 20
+        limit: int = 20,
+        supabase_client: Optional[Any] = None
     ) -> List[SearchCandidate]:
         """
         Executa busca textual via FTS (Postgres RPC ou simulação hermética).
         Preserva siglas técnicas, valores numéricos e números de resolução.
         """
+        client = supabase_client if supabase_client is not None else self.supabase
         # 1. Tentativa via Supabase RPC se cliente real estiver disponível
-        if self.supabase is not None and hasattr(self.supabase, "rpc"):
+        if client is not None and hasattr(client, "rpc"):
             try:
-                res = self.supabase.rpc(
+                res = client.rpc(
                     "match_trechos_fts",
                     {"p_projeto_id": project_id, "p_query": query, "p_limit": limit}
                 ).execute()
@@ -160,7 +162,8 @@ class HybridSearchService:
         self,
         project_id: str,
         query_embedding: Optional[List[float]],
-        limit: int = 20
+        limit: int = 20,
+        supabase_client: Optional[Any] = None
     ) -> List[SearchCandidate]:
         """
         Executa busca vetorial via pgvector cosine distance.
@@ -169,10 +172,11 @@ class HybridSearchService:
         if not query_embedding or len(query_embedding) != 1536:
             return []
 
+        client = supabase_client if supabase_client is not None else self.supabase
         # 1. Tentativa via Supabase RPC se cliente real estiver disponível
-        if self.supabase is not None and hasattr(self.supabase, "rpc"):
+        if client is not None and hasattr(client, "rpc"):
             try:
-                res = self.supabase.rpc(
+                res = client.rpc(
                     "match_trechos_vector",
                     {"p_projeto_id": project_id, "p_query_embedding": query_embedding, "p_limit": limit}
                 ).execute()
@@ -275,15 +279,16 @@ class HybridSearchService:
         query_embedding: Optional[List[float]] = None,
         k: Optional[int] = None,
         limit: int = 8,
-        enable_reranker: Optional[bool] = None
+        enable_reranker: Optional[bool] = None,
+        supabase_client: Optional[Any] = None
     ) -> List[SearchCandidate]:
         """
         Executa a busca híbrida completa:
         FTS (top 20) + Vetorial (top 20) -> RRF (k=60) -> Reranking (top 8).
         """
         # Executa buscas independentes com limite de 20 candidatos cada
-        fts_candidates = await self.search_textual(project_id, query, limit=20)
-        vector_candidates = await self.search_vector(project_id, query_embedding, limit=20)
+        fts_candidates = await self.search_textual(project_id, query, limit=20, supabase_client=supabase_client)
+        vector_candidates = await self.search_vector(project_id, query_embedding, limit=20, supabase_client=supabase_client)
 
         # Se ambas as buscas falharem ou retornarem vazio
         if not fts_candidates and not vector_candidates:
