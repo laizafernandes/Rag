@@ -6,6 +6,8 @@ conflito de versões, isolamento multi-projeto estrito e falhas controladas.
 
 import pytest
 import os
+import sys
+import subprocess
 import json
 from unittest.mock import patch
 from fastapi.testclient import TestClient
@@ -258,34 +260,74 @@ async def test_recall_exact_match_no_false_positives():
         assert res.precision_at_k == 0.0
 
 
-@pytest.mark.asyncio
-async def test_evaluation_benchmark_is_strictly_deterministic():
-    """Garante que execuções sucessivas da avaliação produzam métricas estritamente idênticas."""
-    # Execução 1
-    evaluator1 = RAGEvaluator()
-    await evaluator1.setup_test_workspaces()
-    report1 = await evaluator1.run_evaluation(config_mode="hybrid_rrf")
+def _run_evaluation_in_subprocess(hash_seed: str, config_mode: str = "hybrid_rrf") -> dict:
+    """Executa a avaliação em um processo Python isolado com uma semente específica de PYTHONHASHSEED."""
+    eval_code = f"""
+import asyncio
+import json
+from backend.app.evaluation.evaluator import RAGEvaluator
 
-    # Execução 2 (instância independente e workspace reindexado)
-    evaluator2 = RAGEvaluator()
-    await evaluator2.setup_test_workspaces()
-    report2 = await evaluator2.run_evaluation(config_mode="hybrid_rrf")
+async def main():
+    evaluator = RAGEvaluator()
+    await evaluator.setup_test_workspaces()
+    report = await evaluator.run_evaluation(config_mode='{config_mode}')
+    return {{
+        'taxa_sucesso_geral': report.taxa_sucesso_geral,
+        'fidelidade_media': report.fidelidade_media,
+        'recall_medio_at_k': report.recall_medio_at_k,
+        'precision_media_at_k': report.precision_media_at_k,
+        'mrr_medio': report.mrr_medio,
+        'detalhes': [
+            {{
+                'case_id': d.case_id,
+                'sucesso': d.sucesso,
+                'recall_at_k': d.recall_at_k,
+                'precision_at_k': d.precision_at_k,
+                'reciprocal_rank': d.reciprocal_rank,
+                'faithfulness_score': d.faithfulness_score
+            }}
+            for d in report.detalhes_casos
+        ]
+    }}
 
-    # Métricas agregadas
-    assert report1.taxa_sucesso_geral == report2.taxa_sucesso_geral
-    assert report1.fidelidade_media == report2.fidelidade_media
-    assert report1.recall_medio_at_k == report2.recall_medio_at_k
-    assert report1.precision_media_at_k == report2.precision_media_at_k
-    assert report1.mrr_medio == report2.mrr_medio
+result = asyncio.run(main())
+print(json.dumps(result))
+"""
+    env = os.environ.copy()
+    env["PYTHONHASHSEED"] = hash_seed
+    env["PYTHONPATH"] = os.getcwd()
+    proc = subprocess.run(
+        [sys.executable, "-c", eval_code],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True
+    )
+    for line in reversed(proc.stdout.strip().splitlines()):
+        if line.startswith("{"):
+            return json.loads(line)
+    raise ValueError(f"Não encontrou JSON na saída do subprocesso (seed={hash_seed}):\nSTDOUT: {proc.stdout}\nSTDERR: {proc.stderr}")
 
-    # Métricas por caso
-    assert len(report1.detalhes_casos) == len(report2.detalhes_casos)
-    for r1, r2 in zip(report1.detalhes_casos, report2.detalhes_casos):
-        assert r1.case_id == r2.case_id
-        assert r1.sucesso == r2.sucesso
-        assert r1.recall_at_k == r2.recall_at_k
-        assert r1.precision_at_k == r2.precision_at_k
-        assert r1.reciprocal_rank == r2.reciprocal_rank
-        assert r1.faithfulness_score == r2.faithfulness_score
+
+def test_evaluation_benchmark_is_strictly_deterministic():
+    """
+    Garante determinismo estrito entre processos separados com PYTHONHASHSEED diferentes (1 vs 2).
+    Valida que nem a ordem dos dicionários nem as seeds do hash do Python alteram métricas.
+    """
+    # 1. Valida modo vector_only (onde embeddings sintéticos atuam diretamente)
+    vec_seed1 = _run_evaluation_in_subprocess(hash_seed="1", config_mode="vector_only")
+    vec_seed2 = _run_evaluation_in_subprocess(hash_seed="2", config_mode="vector_only")
+    assert vec_seed1 == vec_seed2, (
+        f"Métricas divergiram em vector_only entre PYTHONHASHSEED=1 e PYTHONHASHSEED=2: "
+        f"{vec_seed1['taxa_sucesso_geral']} vs {vec_seed2['taxa_sucesso_geral']}"
+    )
+
+    # 2. Valida modo hybrid_rrf (FTS + Vetorial + Reciprocal Rank Fusion)
+    hyb_seed1 = _run_evaluation_in_subprocess(hash_seed="1", config_mode="hybrid_rrf")
+    hyb_seed2 = _run_evaluation_in_subprocess(hash_seed="2", config_mode="hybrid_rrf")
+    assert hyb_seed1 == hyb_seed2, (
+        f"Métricas divergiram em hybrid_rrf entre PYTHONHASHSEED=1 e PYTHONHASHSEED=2: "
+        f"{hyb_seed1['taxa_sucesso_geral']} vs {hyb_seed2['taxa_sucesso_geral']}"
+    )
 
 
