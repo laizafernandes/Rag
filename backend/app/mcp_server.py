@@ -57,8 +57,11 @@ def _validar_api_key(api_key: str, project_id: Optional[str] = None) -> Tuple[bo
         # 2. Checagem dinâmica: o criado_por ainda é líder do projeto, sócio ou admin?
         criador_id = key_data.get("criado_por")
         proj_id = key_data.get("projeto_id")
-        if criador_id and proj_id:
-            perfil = supabase.table("perfis").select("papel").eq("id", criador_id).execute()
+        if not criador_id:
+            return False, "Acesso negado: Usuário criador da chave não encontrado ou inativo.", None
+
+        if proj_id:
+            perfil = supabase.table("perfis").select("papel").eq("id", str(criador_id)).execute()
             is_partner_or_admin = perfil.data and perfil.data[0].get("papel") in ("socio", "admin")
 
             if not is_partner_or_admin:

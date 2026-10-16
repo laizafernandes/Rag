@@ -124,3 +124,22 @@ def test_mcp_rejeita_chave_quando_criador_perdeu_privilegios():
         mock_client.table.side_effect = mock_table
         result = listar_projetos(api_key="onto_live_ex_leader_key_12345")
         assert "não possui mais privilégios no projeto" in result
+
+
+def test_mcp_rejeita_chave_quando_criador_nulo():
+    """Valida que chave órfã ou com criado_por NULL (usuário deletado) é rejeitada."""
+    with patch("backend.app.mcp_server.get_supabase_admin") as mock:
+        mock_client = MagicMock()
+        mock.return_value = mock_client
+        mock_client.table().select().eq().execute.return_value.data = [
+            {
+                "id": "key-orphaned",
+                "projeto_id": "proj-1",
+                "criado_por": None,
+                "expira_em": "2099-01-01T00:00:00Z",
+                "revogada_em": None
+            }
+        ]
+        result = listar_projetos(api_key="onto_live_orphaned_key_12345")
+        assert "Usuário criador da chave não encontrado ou inativo" in result
+
