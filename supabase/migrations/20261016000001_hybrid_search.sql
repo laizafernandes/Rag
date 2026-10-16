@@ -1,10 +1,39 @@
 -- ==============================================================================
 -- Migração: Funções de Busca Híbrida (FTS + Vetorial) e Reciprocal Rank Fusion (RRF)
 -- Data: 16/10/2026
--- Objetivo: Prover busca textual e vetorial eficientes no PostgreSQL com RRF seguro por projeto
+-- Objetivo: Prover busca textual (com unaccent IMMUTABLE) e vetorial eficientes no PostgreSQL com RRF seguro por projeto
 -- ==============================================================================
 
--- 1. Função de Busca Textual (PostgreSQL Full-Text Search com ts_rank_cd e boosting exato)
+-- 0. Habilitação de Extensões Obrigatórias
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
+
+-- Wrapper IMMUTABLE para unaccent (indispensável no PostgreSQL para colunas geradas e índices funcionais)
+CREATE OR REPLACE FUNCTION public.immutable_unaccent(text)
+RETURNS text AS $$
+    SELECT public.unaccent($1);
+$$ LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT;
+
+-- Atualiza a função de sincronização da coluna 'busca' para remover acentos antes de vetorizar
+CREATE OR REPLACE FUNCTION public.trg_trechos_busca_sync()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.busca := to_tsvector('portuguese', public.immutable_unaccent(coalesce(NEW.conteudo, '')));
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Garante que o trigger esteja ativo na tabela trechos
+DROP TRIGGER IF EXISTS trg_trechos_busca_update ON public.trechos;
+CREATE TRIGGER trg_trechos_busca_update
+    BEFORE INSERT OR UPDATE OF conteudo ON public.trechos
+    FOR EACH ROW
+    EXECUTE FUNCTION public.trg_trechos_busca_sync();
+
+-- Índice GIN para busca textual de alta performance
+CREATE INDEX IF NOT EXISTS idx_trechos_busca_gin ON public.trechos USING gin(busca);
+
+-- 1. Função de Busca Textual (PostgreSQL Full-Text Search com unaccent, ts_rank_cd e boosting exato)
 CREATE OR REPLACE FUNCTION public.match_trechos_fts(
     p_projeto_id UUID,
     p_query TEXT,
@@ -26,6 +55,8 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
+DECLARE
+    v_clean_query TEXT := public.immutable_unaccent(coalesce(p_query, ''));
 BEGIN
     RETURN QUERY
     WITH scored AS (
@@ -40,17 +71,17 @@ BEGIN
             t.documento_versao,
             t.metadados,
             (
-                ts_rank_cd(t.busca, websearch_to_tsquery('portuguese', p_query)) +
+                ts_rank_cd(t.busca, websearch_to_tsquery('portuguese', v_clean_query)) +
                 -- Boost para termos técnicos ou siglas exatas encontradas no texto (ex: WACC, REIDI, ANP)
-                CASE WHEN t.conteudo ILIKE '%' || p_query || '%' THEN 0.5 ELSE 0.0 END
+                CASE WHEN public.immutable_unaccent(t.conteudo) ILIKE '%' || v_clean_query || '%' THEN 0.5 ELSE 0.0 END
             )::REAL AS fts_score
         FROM public.trechos t
         JOIN public.documentos d ON d.id = t.documento_id
         WHERE t.projeto_id = p_projeto_id
           AND d.status = 'pronto'
           AND (
-              t.busca @@ websearch_to_tsquery('portuguese', p_query)
-              OR t.conteudo ILIKE '%' || p_query || '%'
+              t.busca @@ websearch_to_tsquery('portuguese', v_clean_query)
+              OR public.immutable_unaccent(t.conteudo) ILIKE '%' || v_clean_query || '%'
           )
         ORDER BY fts_score DESC
         LIMIT p_limit
