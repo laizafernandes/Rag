@@ -18,6 +18,7 @@ Este documento estabelece o roteiro técnico e o checklist de segurança para a 
 - [ ] **Governança de Credenciais e Segredos**:
   - A `SUPABASE_SERVICE_ROLE_KEY` deve ser mantida **estritamente em ambiente de backend/worker**. Nunca deve vazar para bundles de frontend (`NEXT_PUBLIC_*`).
   - As requisições de clientes no frontend devem operar apenas com JWT de usuário autenticado (`get_current_user`) e respeitar o Row Level Security (RLS).
+  - **Pendência Técnica**: atualizar `supabase-py` para suportar as novas chaves (`sb_secret_...`) antes da descontinuação das chaves legadas pelo Supabase (a versão atual `2.11.0` exige estritamente chaves em formato JWT).
 - [ ] **Políticas de RLS na tabela `trechos`**:
   - Valide se as políticas de RLS garantem o isolamento rigoroso por projeto:
     - Leitura/escrita permitida apenas quando o usuário autenticado for membro do projeto (`projetos_usuarios.usuario_id = auth.uid()`).
