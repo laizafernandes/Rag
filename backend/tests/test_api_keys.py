@@ -7,7 +7,8 @@ client = TestClient(app)
 
 @pytest.fixture
 def mock_supabase():
-    with patch("backend.app.routes.api_keys.get_supabase_admin") as mock:
+    with patch("backend.app.routes.api_keys.get_supabase_admin") as mock, \
+         patch("backend.app.routes.api_keys.verify_api_key_management_permission", return_value={"id": "11111111-1111-1111-1111-111111111111"}):
         mock_client = MagicMock()
         mock.return_value = mock_client
         yield mock_client

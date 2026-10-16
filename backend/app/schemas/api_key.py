@@ -13,7 +13,9 @@ class ApiKeyResponse(BaseModel):
     projeto_id: UUID
     nome: str
     prefixo: Optional[str] = None
+    criado_por: Optional[UUID] = None
     criada_em: datetime
+    expira_em: Optional[datetime] = None
     revogada_em: Optional[datetime] = None
 
 class ApiKeyCreatedResponse(ApiKeyResponse):

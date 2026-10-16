@@ -1,15 +1,43 @@
 import secrets
 import hashlib
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Dict, Any
 from uuid import UUID
-from backend.app.auth import get_current_user
+from backend.app.auth import get_current_user, verify_project_membership
 from backend.app.database import get_supabase_admin
-from backend.app.routes.documents import verify_project_ownership
 from backend.app.schemas.api_key import ApiKeyCreate, ApiKeyResponse, ApiKeyCreatedResponse, ApiKeyListResponse
 
 router = APIRouter(prefix="/projects/{project_id}/api-keys", tags=["Chaves de API (MCP)"])
+
+def verify_api_key_management_permission(supabase, project_id: str, user_id: str):
+    """
+    Restringe a gestão de API keys (criar, listar, revogar) estritamente a:
+      - Sócios e Administradores da firma (perfis.papel in ('socio', 'admin'));
+      - Líder do projeto (projeto_membros.papel in ('lider', 'socio') ou projetos.responsavel_id = user_id).
+    Membros comuns (consultores/analistas) não possuem permissão para gerar chaves de integração.
+    Retorna 404 (sem vazar metadados) caso não atenda aos critérios.
+    """
+    proj = verify_project_membership(supabase, project_id, user_id)
+
+    # 1. Checa se o usuário é sócio ou admin em perfis
+    perfil = supabase.table("perfis").select("papel").eq("id", user_id).execute()
+    if perfil.data and perfil.data[0].get("papel") in ("socio", "admin"):
+        return proj
+
+    # 2. Checa se é o responsável direto pelo projeto
+    if proj.get("responsavel_id") == user_id:
+        return proj
+
+    # 3. Checa se possui papel de 'lider' ou 'socio' em projeto_membros
+    membro = supabase.table("projeto_membros").select("papel").eq("projeto_id", project_id).eq("usuario_id", user_id).execute()
+    if membro.data and membro.data[0].get("papel") in ("lider", "socio"):
+        return proj
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Projeto não encontrado ou acesso não autorizado"
+    )
 
 @router.post("", response_model=ApiKeyCreatedResponse, status_code=status.HTTP_201_CREATED)
 async def create_api_key(
@@ -23,19 +51,23 @@ async def create_api_key(
     """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
-    verify_project_ownership(supabase, str(project_id), user_id)
+    verify_api_key_management_permission(supabase, str(project_id), user_id)
 
     # Gerar token seguro com prefixo identificador
     raw_key = f"onto_live_{secrets.token_urlsafe(32)}"
     key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     masked_prefix = f"onto_live_...{raw_key[-4:]}"
 
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(days=90)
     payload = {
         "projeto_id": str(project_id),
         "nome": body.nome,
         "hash_da_chave": key_hash,
         "prefixo": masked_prefix,
-        "criada_em": datetime.now(timezone.utc).isoformat(),
+        "criado_por": user_id,
+        "criada_em": now.isoformat(),
+        "expira_em": expires.isoformat(),
         "revogada_em": None
     }
 
@@ -62,7 +94,7 @@ async def list_api_keys(
     """Lista todas as chaves de API vinculadas a este projeto."""
     supabase = get_supabase_admin()
     user_id = current_user["id"]
-    verify_project_ownership(supabase, str(project_id), user_id)
+    verify_api_key_management_permission(supabase, str(project_id), user_id)
 
     res = supabase.table("api_keys").select("*").eq("projeto_id", str(project_id)).order("criada_em", desc=True).execute()
     keys = res.data or []
@@ -77,7 +109,7 @@ async def revoke_api_key(
     """Revoga uma chave de API, desabilitando o acesso imediato via MCP."""
     supabase = get_supabase_admin()
     user_id = current_user["id"]
-    verify_project_ownership(supabase, str(project_id), user_id)
+    verify_api_key_management_permission(supabase, str(project_id), user_id)
 
     # Revogar chave marcando timestamp
     now_iso = datetime.now(timezone.utc).isoformat()

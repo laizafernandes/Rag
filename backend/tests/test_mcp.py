@@ -75,3 +75,52 @@ async def test_mcp_rejeita_chave_revogada():
 def test_mcp_rejeita_chamada_sem_chave():
     result = listar_projetos(api_key="")
     assert "Acesso negado" in result or "obrigatória" in result
+
+
+def test_mcp_rejeita_chave_expirada():
+    """Valida que chave expirada (expira_em no passado) é rejeitada."""
+    with patch("backend.app.mcp_server.get_supabase_admin") as mock:
+        mock_client = MagicMock()
+        mock.return_value = mock_client
+        mock_client.table().select().eq().execute.return_value.data = [
+            {
+                "id": "key-expired",
+                "projeto_id": "proj-1",
+                "criado_por": "user-1",
+                "expira_em": "2020-01-01T00:00:00Z",
+                "revogada_em": None
+            }
+        ]
+        result = listar_projetos(api_key="onto_live_expired_key_12345")
+        assert "Acesso negado: API Key expirada." in result
+
+
+def test_mcp_rejeita_chave_quando_criador_perdeu_privilegios():
+    """Valida checagem dinâmica: criador comum que não é mais líder do projeto é rejeitado."""
+    with patch("backend.app.mcp_server.get_supabase_admin") as mock:
+        mock_client = MagicMock()
+        mock.return_value = mock_client
+
+        def mock_table(table_name):
+            builder = MagicMock()
+            if table_name == "api_keys":
+                builder.select().eq().execute.return_value.data = [
+                    {
+                        "id": "key-dynamic",
+                        "projeto_id": "proj-1",
+                        "criado_por": "user-ex-leader",
+                        "expira_em": "2099-01-01T00:00:00Z",
+                        "revogada_em": None
+                    }
+                ]
+            elif table_name == "perfis":
+                # Criador é apenas consultor (não é socio nem admin)
+                builder.select().eq().execute.return_value.data = [{"papel": "consultor"}]
+            elif table_name == "projeto_membros":
+                # Não é líder nem sócio no projeto (ex: foi removido ou é membro comum)
+                builder.select().eq().eq().execute.return_value.data = []
+            return builder
+
+        mock_client.table.side_effect = mock_table
+        result = listar_projetos(api_key="onto_live_ex_leader_key_12345")
+        assert "não possui mais privilégios no projeto" in result

@@ -51,7 +51,9 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
     projeto_id UUID NOT NULL REFERENCES public.projetos(id) ON DELETE CASCADE,
     hash_da_chave TEXT NOT NULL,
     nome TEXT DEFAULT 'Chave Padrão MCP',
+    criado_por UUID REFERENCES auth.users(id) ON DELETE SET NULL,
     criada_em TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    expira_em TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now() + interval '90 days'),
     revogada_em TIMESTAMPTZ
 );
 

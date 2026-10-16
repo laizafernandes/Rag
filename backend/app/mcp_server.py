@@ -10,6 +10,7 @@ Ferramentas:
 """
 import os
 import hashlib
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple
 from fastmcp import FastMCP
 from backend.app.database import get_supabase_admin
@@ -21,7 +22,7 @@ rag_engine = LightRAGEngine()
 def _validar_api_key(api_key: str, project_id: Optional[str] = None) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
     """
     Valida a chave de API contra o banco de dados Supabase via hash SHA-256.
-    Sem backdoors, sem atalhos em produção.
+    Aplica checagem dinâmica de permissão do criador e expiração temporal.
     Retorna (autorizado, mensagem_de_erro, dados_da_chave).
     """
     if not api_key or not api_key.strip():
@@ -32,7 +33,7 @@ def _validar_api_key(api_key: str, project_id: Optional[str] = None) -> Tuple[bo
         supabase = get_supabase_admin()
         res = (
             supabase.table("api_keys")
-            .select("id, projeto_id, revogada_em")
+            .select("id, projeto_id, criado_por, expira_em, revogada_em")
             .eq("hash_da_chave", hash_key)
             .execute()
         )
@@ -42,6 +43,29 @@ def _validar_api_key(api_key: str, project_id: Optional[str] = None) -> Tuple[bo
         key_data = res.data[0]
         if key_data.get("revogada_em") is not None:
             return False, "Acesso negado: API Key revogada.", None
+
+        # 1. Validação temporal de expiração
+        expira_em = key_data.get("expira_em")
+        if expira_em:
+            try:
+                exp_dt = datetime.fromisoformat(expira_em.replace("Z", "+00:00"))
+                if datetime.now(timezone.utc) > exp_dt:
+                    return False, "Acesso negado: API Key expirada.", None
+            except Exception:
+                pass
+
+        # 2. Checagem dinâmica: o criado_por ainda é líder do projeto, sócio ou admin?
+        criador_id = key_data.get("criado_por")
+        proj_id = key_data.get("projeto_id")
+        if criador_id and proj_id:
+            perfil = supabase.table("perfis").select("papel").eq("id", criador_id).execute()
+            is_partner_or_admin = perfil.data and perfil.data[0].get("papel") in ("socio", "admin")
+
+            if not is_partner_or_admin:
+                membro = supabase.table("projeto_membros").select("papel").eq("projeto_id", str(proj_id)).eq("usuario_id", str(criador_id)).execute()
+                is_active_leader = membro.data and membro.data[0].get("papel") in ("lider", "socio")
+                if not is_active_leader:
+                    return False, "Acesso negado: O usuário que gerou esta chave não possui mais privilégios no projeto.", None
 
         # Se project_id foi fornecido, validar que a chave pertence ao projeto solicitado
         if project_id and key_data.get("projeto_id"):
