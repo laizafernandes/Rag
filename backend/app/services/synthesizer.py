@@ -23,6 +23,8 @@ class SynthesizedResponse(BaseModel):
     entidades_mapeadas: List[str] = Field(default_factory=list)
     tem_ressalva_versao: bool = False
     modelo_utilizado: str = "katalisis-deterministic-synthesizer"
+    modo_fallback: bool = False
+    motivo_fallback: Optional[str] = None
 
 
 class ExecutiveSynthesizer:
@@ -79,7 +81,9 @@ class ExecutiveSynthesizer:
         self,
         query: str,
         project_id: str,
-        candidates: List[SearchCandidate]
+        candidates: List[SearchCandidate],
+        modo_fallback: bool = False,
+        motivo_fallback: Optional[str] = None
     ) -> SynthesizedResponse:
         """
         Síntese executiva analítica no padrão Katalisis quando a API OpenAI está offline ou em mock.
@@ -89,7 +93,9 @@ class ExecutiveSynthesizer:
             return SynthesizedResponse(
                 resposta=f"Não foram encontradas informações sobre '{query}' nos documentos indexados deste projeto (Workspace isolado: {project_id}).",
                 fontes=[],
-                entidades_mapeadas=[]
+                entidades_mapeadas=[],
+                modo_fallback=False,
+                motivo_fallback=None
             )
 
         # 1. Verifica conflito de versões
@@ -167,7 +173,9 @@ class ExecutiveSynthesizer:
             fontes=fontes_estruturadas,
             entidades_mapeadas=all_entities,
             tem_ressalva_versao=bool(conflict_note),
-            modelo_utilizado="katalisis-deterministic-synthesizer"
+            modelo_utilizado="katalisis-deterministic-synthesizer",
+            modo_fallback=modo_fallback,
+            motivo_fallback=motivo_fallback
         )
 
     async def synthesize(
@@ -179,23 +187,30 @@ class ExecutiveSynthesizer:
         """
         Gera resposta executiva fundamentada.
         Se credenciais da OpenAI forem ativas, utiliza chamada ao LLM;
-        caso contrário, executa o sintetizador determinístico hermético.
+        caso contrário, registra WARNING com o motivo e executa o sintetizador determinístico hermético com modo_fallback=True.
         """
         if not candidates:
             return SynthesizedResponse(
                 resposta=f"Não foram encontradas informações sobre '{query}' nos documentos indexados deste projeto (Workspace isolado: {project_id}).",
                 fontes=[],
-                entidades_mapeadas=[]
+                entidades_mapeadas=[],
+                modo_fallback=False,
+                motivo_fallback=None
             )
 
-        # Se houver chave ativa da OpenAI (não placeholder), tenta chamada de API
-        has_live_openai = (
-            self.api_key
-            and "placeholder" not in self.api_key
-            and self.api_key.startswith("sk-")
-        )
+        motivo_fallback: Optional[str] = None
 
-        if has_live_openai:
+        # Validação de credencial da OpenAI
+        if not self.api_key:
+            motivo_fallback = "OPENAI_API_KEY não configurada no ambiente"
+            logger.warning("Fallback determinístico ativado: OPENAI_API_KEY não configurada no ambiente.")
+        elif "placeholder" in self.api_key:
+            motivo_fallback = "OPENAI_API_KEY contém chave placeholder"
+            logger.warning("Fallback determinístico ativado: OPENAI_API_KEY contém valor placeholder de desenvolvimento.")
+        elif not self.api_key.startswith("sk-"):
+            motivo_fallback = "OPENAI_API_KEY com formato inválido (não inicia com sk-)"
+            logger.warning("Fallback determinístico ativado: OPENAI_API_KEY com formato inválido.")
+        else:
             try:
                 import httpx
                 # Monta contexto de evidências
@@ -252,10 +267,22 @@ class ExecutiveSynthesizer:
                             fontes=fontes,
                             entidades_mapeadas=self.entity_types[:3],
                             tem_ressalva_versao=bool(self._detect_version_conflicts(candidates)),
-                            modelo_utilizado=self.llm_model
+                            modelo_utilizado=self.llm_model,
+                            modo_fallback=False,
+                            motivo_fallback=None
                         )
+                    else:
+                        motivo_fallback = f"Falha na API OpenAI (HTTP {resp.status_code}: {resp.text[:120]})"
+                        logger.warning(f"Fallback determinístico ativado: OpenAI retornou erro HTTP {resp.status_code} ({resp.text[:150]}).")
             except Exception as e:
-                logger.warning(f"Falha na chamada LLM da OpenAI ({e}). Recorrendo ao sintetizador determinístico.")
+                motivo_fallback = f"Exceção na chamada OpenAI ({type(e).__name__}): {str(e)}"
+                logger.warning(f"Fallback determinístico ativado por falha na chamada LLM da OpenAI ({e}).")
 
-        # Fallback determinístico robusto
-        return self._synthesize_deterministic(query, project_id, candidates)
+        # Fallback determinístico robusto com registro explícito
+        return self._synthesize_deterministic(
+            query,
+            project_id,
+            candidates,
+            modo_fallback=True,
+            motivo_fallback=motivo_fallback
+        )

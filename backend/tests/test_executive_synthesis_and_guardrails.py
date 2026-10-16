@@ -186,8 +186,8 @@ async def test_multi_tenant_workspace_isolation(synthesizer):
 # 7. RESILIÊNCIA E FALLBACK QUANDO OPENAI FALHA OU TIMEOUT
 # ==============================================================================
 @pytest.mark.asyncio
-async def test_openai_api_failure_fallback_to_deterministic():
-    """Garante que falhas de rede na chamada da OpenAI não quebrem a síntese, caindo suavemente para o gerador determinístico."""
+async def test_openai_api_failure_fallback_to_deterministic(caplog):
+    """Garante que falhas de rede na chamada da OpenAI ativem o modo_fallback=True com log de WARNING explicativo."""
     synth_with_key = ExecutiveSynthesizer()
     synth_with_key.api_key = "sk-live-simulated-key"
 
@@ -203,12 +203,45 @@ async def test_openai_api_failure_fallback_to_deterministic():
         )
     ]
 
-    with patch("httpx.AsyncClient.post", side_effect=Exception("Connection timeout to api.openai.com")):
-        res = await synth_with_key.synthesize("Qual o resultado da auditoria?", TEST_PROJECT_ALPHA, candidates)
+    import logging
+    with caplog.at_level(logging.WARNING):
+        with patch("httpx.AsyncClient.post", side_effect=Exception("Connection timeout to api.openai.com")):
+            res = await synth_with_key.synthesize("Qual o resultado da auditoria?", TEST_PROJECT_ALPHA, candidates)
 
-        assert res is not None
-        assert "Conclusão da auditoria" in res.resposta
-        assert res.modelo_utilizado == "katalisis-deterministic-synthesizer"
+            assert res is not None
+            assert res.modo_fallback is True
+            assert res.motivo_fallback is not None
+            assert "Exceção na chamada OpenAI" in res.motivo_fallback
+            assert "Conclusão da auditoria" in res.resposta
+            assert res.modelo_utilizado == "katalisis-deterministic-synthesizer"
+            # Confirma que foi emitido log de nível WARNING
+            assert any("Fallback determinístico ativado" in record.message and record.levelno == logging.WARNING for record in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_fallback_when_api_key_missing_or_placeholder(caplog):
+    """Valida que ausência ou placeholder de API key ativa fallback determinístico com flag e log explicativo."""
+    synth_no_key = ExecutiveSynthesizer()
+    synth_no_key.api_key = "sk-placeholder-key"
+
+    candidates = [
+        SearchCandidate(
+            id="c_no_key",
+            documento_id="doc-1",
+            projeto_id=TEST_PROJECT_ALPHA,
+            documento_nome="Doc.pdf",
+            local="Página 1",
+            conteudo="Conteúdo demonstrativo para validação de chave ausente.",
+            score=0.90
+        )
+    ]
+
+    import logging
+    with caplog.at_level(logging.WARNING):
+        res = await synth_no_key.synthesize("Qual o conteúdo?", TEST_PROJECT_ALPHA, candidates)
+        assert res.modo_fallback is True
+        assert "placeholder" in (res.motivo_fallback or "").lower()
+        assert any(record.levelno == logging.WARNING for record in caplog.records)
 
 
 # ==============================================================================
@@ -242,3 +275,4 @@ def test_query_route_integration_with_synthesizer():
         assert "resposta" in data
         assert "fontes" in data
         assert data["projeto_id"] == TEST_PROJECT_ALPHA
+        assert "modo_fallback" in data

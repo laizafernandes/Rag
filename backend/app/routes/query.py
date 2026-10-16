@@ -33,6 +33,7 @@ class QueryResponse(BaseModel):
     projeto_id: str
     modo: str
     fontes: list[QuerySource] = []
+    modo_fallback: bool = False
 
 @router.post("", response_model=QueryResponse)
 async def query_project(
@@ -88,7 +89,8 @@ async def query_project(
             resposta=synth_res.resposta,
             projeto_id=str(project_id),
             modo=req.mode,
-            fontes=fontes
+            fontes=fontes,
+            modo_fallback=synth_res.modo_fallback
         )
 
     # 2. Se a busca híbrida não retornar trechos, executa consulta no motor LightRAG isolado
