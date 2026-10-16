@@ -202,6 +202,12 @@ async def delete_document(
         # Não bloqueia exclusão caso o grafo ainda esteja sincronizando
         pass
 
-    # 3. Remover do banco de dados com chave composta (id + projeto_id)
+    # 3. Remover trechos persistidos deste documento na tabela trechos
+    try:
+        supabase.table("trechos").delete().eq("documento_id", str(document_id)).execute()
+    except Exception:
+        pass
+
+    # 4. Remover do banco de dados com chave composta (id + projeto_id)
     supabase.table("documentos").delete().eq("id", str(document_id)).eq("projeto_id", str(project_id)).execute()
     return None

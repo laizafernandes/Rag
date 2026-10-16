@@ -1,0 +1,300 @@
+"""
+Serviço de Busca Híbrida e Reciprocal Rank Fusion (RRF) para a Plataforma Katalisis.
+Combina recuperação textual (PostgreSQL FTS) e vetorial (pgvector cosine),
+aplicando RRF (k=60) e camada opcional de Reranking.
+Garante isolamento estrito por projeto e resiliência em caso de falha de embeddings.
+"""
+
+import logging
+import math
+import re
+from typing import List, Dict, Any, Optional
+from pydantic import BaseModel, Field
+
+from backend.app.services.reranker import RerankerService
+
+logger = logging.getLogger(__name__)
+
+
+class SearchCandidate(BaseModel):
+    id: str
+    documento_id: str
+    projeto_id: str
+    documento_nome: str = "Documento"
+    local: str
+    conteudo: str
+    chunk_index: int = 0
+    tipo_conteudo: str = "slide"
+    documento_versao: str = "1.0"
+    metadados: Dict[str, Any] = Field(default_factory=dict)
+    fts_rank: Optional[int] = None
+    fts_score: Optional[float] = None
+    vector_rank: Optional[int] = None
+    similarity: Optional[float] = None
+    rrf_score: float = 0.0
+    rerank_score: Optional[float] = None
+
+
+class HybridSearchService:
+    def __init__(
+        self,
+        supabase_client=None,
+        k: int = 60,
+        enable_reranker: bool = False,
+        mock_chunks_store: Optional[Dict[str, List[Dict[str, Any]]]] = None
+    ):
+        self.supabase = supabase_client
+        self.k = k
+        self.reranker = RerankerService(enabled=enable_reranker)
+        # Store em memória para ambiente de testes e execução hermética
+        self._mock_store: Dict[str, List[Dict[str, Any]]] = mock_chunks_store or {}
+
+    def index_mock_chunks(self, project_id: str, chunks: List[Dict[str, Any]]):
+        """Indexa chunks no store em memória para testes ou execução offline."""
+        if project_id not in self._mock_store:
+            self._mock_store[project_id] = []
+        # Idempotência: substitui chunks existentes com o mesmo documento_id
+        doc_ids = {c.get("documento_id") for c in chunks if c.get("documento_id")}
+        self._mock_store[project_id] = [
+            c for c in self._mock_store[project_id] if c.get("documento_id") not in doc_ids
+        ]
+        self._mock_store[project_id].extend(chunks)
+
+    def _cosine_similarity(self, vec_a: List[float], vec_b: List[float]) -> float:
+        """Calcula similaridade de cosseno entre dois vetores."""
+        if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+            return 0.0
+        dot = sum(a * b for a, b in zip(vec_a, vec_b))
+        norm_a = math.sqrt(sum(a * a for a in vec_a))
+        norm_b = math.sqrt(sum(b * b for b in vec_b))
+        if norm_a == 0.0 or norm_b == 0.0:
+            return 0.0
+        return dot / (norm_a * norm_b)
+
+    async def search_textual(
+        self,
+        project_id: str,
+        query: str,
+        limit: int = 20
+    ) -> List[SearchCandidate]:
+        """
+        Executa busca textual via FTS (Postgres RPC ou simulação hermética).
+        Preserva siglas técnicas, valores numéricos e números de resolução.
+        """
+        # 1. Tentativa via Supabase RPC se cliente real estiver disponível
+        if self.supabase is not None and hasattr(self.supabase, "rpc"):
+            try:
+                res = self.supabase.rpc(
+                    "match_trechos_fts",
+                    {"p_projeto_id": project_id, "p_query": query, "p_limit": limit}
+                ).execute()
+                if res.data:
+                    candidates = []
+                    for row in res.data:
+                        candidates.append(SearchCandidate(
+                            id=str(row["id"]),
+                            documento_id=str(row["documento_id"]),
+                            projeto_id=str(row["projeto_id"]),
+                            documento_nome=row.get("metadados", {}).get("doc_name", "Documento"),
+                            local=row.get("local", "Trecho"),
+                            conteudo=row.get("conteudo", ""),
+                            chunk_index=row.get("chunk_index", 0),
+                            tipo_conteudo=row.get("tipo_conteudo", "slide"),
+                            documento_versao=row.get("documento_versao", "1.0"),
+                            metadados=row.get("metadados", {}),
+                            fts_rank=row.get("rank"),
+                            fts_score=row.get("fts_score")
+                        ))
+                    return candidates
+            except Exception as e:
+                logger.warning(f"Falha na chamada RPC match_trechos_fts ({e}). Recorrendo ao motor local.")
+
+        # 2. Execução hermética / mock local
+        store_chunks = self._mock_store.get(project_id, [])
+        if not store_chunks:
+            return []
+
+        query_lower = query.lower()
+        query_tokens = [w for w in re.findall(r'[a-zA-Z0-9áéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇºª/%-]+', query_lower) if len(w) >= 3]
+
+        scored: List[tuple[float, Dict[str, Any]]] = []
+        for c in store_chunks:
+            content_lower = c.get("conteudo", "").lower()
+            score = 0.0
+
+            # Frase exata ou sequência de termos
+            if query_lower in content_lower:
+                score += 3.0
+
+            for token in query_tokens:
+                if token in content_lower:
+                    score += 1.0
+                    # Boost para siglas (WACC, REIDI, ANP) ou números
+                    if any(char.isdigit() for char in token) or len(token) <= 4:
+                        score += 0.8
+
+            if score > 0:
+                scored.append((score, c))
+
+        scored.sort(key=lambda x: x[0], reverse=True)
+        results = []
+        for rank, (score, c) in enumerate(scored[:limit], start=1):
+            results.append(SearchCandidate(
+                id=c.get("id", f"mock-{rank}"),
+                documento_id=c.get("documento_id", "doc-default"),
+                projeto_id=project_id,
+                documento_nome=c.get("metadados", {}).get("doc_name", c.get("documento_nome", "Documento")),
+                local=c.get("local", "Slide"),
+                conteudo=c.get("conteudo", ""),
+                chunk_index=c.get("chunk_index", 0),
+                tipo_conteudo=c.get("tipo_conteudo", "slide"),
+                documento_versao=c.get("documento_versao", "1.0"),
+                metadados=c.get("metadados", {}),
+                fts_rank=rank,
+                fts_score=score
+            ))
+        return results
+
+    async def search_vector(
+        self,
+        project_id: str,
+        query_embedding: Optional[List[float]],
+        limit: int = 20
+    ) -> List[SearchCandidate]:
+        """
+        Executa busca vetorial via pgvector cosine distance.
+        Requer vetor de dimensão 1536 compatível.
+        """
+        if not query_embedding or len(query_embedding) != 1536:
+            return []
+
+        # 1. Tentativa via Supabase RPC se cliente real estiver disponível
+        if self.supabase is not None and hasattr(self.supabase, "rpc"):
+            try:
+                res = self.supabase.rpc(
+                    "match_trechos_vector",
+                    {"p_projeto_id": project_id, "p_query_embedding": query_embedding, "p_limit": limit}
+                ).execute()
+                if res.data:
+                    candidates = []
+                    for row in res.data:
+                        candidates.append(SearchCandidate(
+                            id=str(row["id"]),
+                            documento_id=str(row["documento_id"]),
+                            projeto_id=str(row["projeto_id"]),
+                            documento_nome=row.get("metadados", {}).get("doc_name", "Documento"),
+                            local=row.get("local", "Trecho"),
+                            conteudo=row.get("conteudo", ""),
+                            chunk_index=row.get("chunk_index", 0),
+                            tipo_conteudo=row.get("tipo_conteudo", "slide"),
+                            documento_versao=row.get("documento_versao", "1.0"),
+                            metadados=row.get("metadados", {}),
+                            vector_rank=row.get("rank"),
+                            similarity=row.get("similarity")
+                        ))
+                    return candidates
+            except Exception as e:
+                logger.warning(f"Falha na chamada RPC match_trechos_vector ({e}). Recorrendo ao motor local.")
+
+        # 2. Execução hermética / mock local
+        store_chunks = self._mock_store.get(project_id, [])
+        scored: List[tuple[float, Dict[str, Any]]] = []
+
+        for c in store_chunks:
+            c_emb = c.get("embedding")
+            if c_emb and len(c_emb) == 1536:
+                sim = self._cosine_similarity(query_embedding, c_emb)
+                if sim > 0.1:
+                    scored.append((sim, c))
+
+        scored.sort(key=lambda x: x[0], reverse=True)
+        results = []
+        for rank, (sim, c) in enumerate(scored[:limit], start=1):
+            results.append(SearchCandidate(
+                id=c.get("id", f"mock-vec-{rank}"),
+                documento_id=c.get("documento_id", "doc-default"),
+                projeto_id=project_id,
+                documento_nome=c.get("metadados", {}).get("doc_name", c.get("documento_nome", "Documento")),
+                local=c.get("local", "Slide"),
+                conteudo=c.get("conteudo", ""),
+                chunk_index=c.get("chunk_index", 0),
+                tipo_conteudo=c.get("tipo_conteudo", "slide"),
+                documento_versao=c.get("documento_versao", "1.0"),
+                metadados=c.get("metadados", {}),
+                vector_rank=rank,
+                similarity=sim
+            ))
+        return results
+
+    def fuse_rrf(
+        self,
+        fts_candidates: List[SearchCandidate],
+        vector_candidates: List[SearchCandidate],
+        k: Optional[int] = None,
+        limit: int = 8
+    ) -> List[SearchCandidate]:
+        """
+        Combina os rankings de FTS e Vetor via Reciprocal Rank Fusion:
+        score(d) = sum(1 / (k + rank(d)))
+        Deduplica pelo chunk ID preservando a proveniência e metadados.
+        """
+        k_const = k or self.k
+        fused_map: Dict[str, SearchCandidate] = {}
+
+        # 1. Contribuição do ranking textual
+        for cand in fts_candidates:
+            c_id = cand.id
+            cand_copy = cand.model_copy()
+            cand_copy.rrf_score = 1.0 / (k_const + (cand.fts_rank or 999))
+            fused_map[c_id] = cand_copy
+
+        # 2. Contribuição do ranking vetorial
+        for cand in vector_candidates:
+            c_id = cand.id
+            if c_id in fused_map:
+                fused_map[c_id].vector_rank = cand.vector_rank
+                fused_map[c_id].similarity = cand.similarity
+                fused_map[c_id].rrf_score += 1.0 / (k_const + (cand.vector_rank or 999))
+            else:
+                cand_copy = cand.model_copy()
+                cand_copy.rrf_score = 1.0 / (k_const + (cand.vector_rank or 999))
+                fused_map[c_id] = cand_copy
+
+        # 3. Ordenação determinística com desempate por ID
+        fused_list = list(fused_map.values())
+        fused_list.sort(key=lambda x: (x.rrf_score, x.id), reverse=True)
+
+        return fused_list[:limit]
+
+    async def hybrid_search(
+        self,
+        project_id: str,
+        query: str,
+        query_embedding: Optional[List[float]] = None,
+        k: Optional[int] = None,
+        limit: int = 8,
+        enable_reranker: Optional[bool] = None
+    ) -> List[SearchCandidate]:
+        """
+        Executa a busca híbrida completa:
+        FTS (top 20) + Vetorial (top 20) -> RRF (k=60) -> Reranking (top 8).
+        """
+        # Executa buscas independentes com limite de 20 candidatos cada
+        fts_candidates = await self.search_textual(project_id, query, limit=20)
+        vector_candidates = await self.search_vector(project_id, query_embedding, limit=20)
+
+        # Se ambas as buscas falharem ou retornarem vazio
+        if not fts_candidates and not vector_candidates:
+            return []
+
+        # Fusão via RRF
+        rrf_results = self.fuse_rrf(fts_candidates, vector_candidates, k=k, limit=20)
+
+        # Camada opcional de Reranker
+        use_reranker = enable_reranker if enable_reranker is not None else self.reranker.enabled
+        if use_reranker and rrf_results:
+            dict_candidates = [c.model_dump() for c in rrf_results]
+            reranked_dicts = self.reranker.rerank(query, dict_candidates, top_n=limit)
+            return [SearchCandidate(**d) for d in reranked_dicts]
+
+        return rrf_results[:limit]
