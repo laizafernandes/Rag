@@ -6,13 +6,13 @@
 
 -- 0. Habilitação de Extensões Obrigatórias
 CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
-CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
+CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA extensions;
 
 -- Wrapper IMMUTABLE para unaccent especificando o dicionário explicitamente
 -- search_path vazio ('') para proteção estrita contra hijacking de caminho de busca
 CREATE OR REPLACE FUNCTION public.immutable_unaccent(pg_catalog.text)
 RETURNS pg_catalog.text AS $$
-    SELECT public.unaccent('public.unaccent'::pg_catalog.regdictionary, $1);
+    SELECT extensions.unaccent('extensions.unaccent'::pg_catalog.regdictionary, $1);
 $$ LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT
 SET search_path = '';
 
@@ -56,7 +56,7 @@ RETURNS TABLE (
     rank pg_catalog.int
 )
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE
@@ -126,7 +126,7 @@ RETURNS TABLE (
     rank pg_catalog.int
 )
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 BEGIN
@@ -190,7 +190,7 @@ RETURNS TABLE (
     vector_rank pg_catalog.int
 )
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 BEGIN
@@ -263,3 +263,12 @@ BEGIN
     LIMIT p_limit;
 END;
 $$;
+
+-- 4. Governança de Execução: Revogação de Acesso Anônimo/Público e Concessão Restrita
+REVOKE EXECUTE ON FUNCTION public.match_trechos_fts(pg_catalog.uuid, pg_catalog.text, pg_catalog.int) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.match_trechos_vector(pg_catalog.uuid, extensions.vector, pg_catalog.int) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.match_trechos_hybrid(pg_catalog.uuid, pg_catalog.text, extensions.vector, pg_catalog.int, pg_catalog.int) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.match_trechos_fts(pg_catalog.uuid, pg_catalog.text, pg_catalog.int) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.match_trechos_vector(pg_catalog.uuid, extensions.vector, pg_catalog.int) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.match_trechos_hybrid(pg_catalog.uuid, pg_catalog.text, extensions.vector, pg_catalog.int, pg_catalog.int) TO authenticated, service_role;

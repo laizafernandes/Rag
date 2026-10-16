@@ -4,7 +4,7 @@
 -- ==============================================================================
 
 -- Habilitar extensão pgvector se não estiver ativa
-create extension if not exists vector;
+create extension if not exists vector with schema extensions;
 
 -- 1. Papéis e Perfis de Usuários na Firma
 create table if not exists perfis (
@@ -91,7 +91,7 @@ create table if not exists trechos (
   documento_id uuid not null,
   local text,                            -- "slide 14", "p. 3", "aba Preços"
   conteudo text not null,
-  embedding vector(1536),
+  embedding extensions.vector(1536),
   busca tsvector,
   criado_em timestamptz default now()
 );
@@ -143,7 +143,7 @@ create table if not exists acervo_projetos (
   pergunta text,
   resultado text,
   metodos text[],
-  embedding_ficha vector(1536),
+  embedding_ficha extensions.vector(1536),
   publicado_por uuid references perfis(id),
   publicado_em timestamptz default now(),
   aprovado_por_socio uuid references perfis(id)
@@ -184,11 +184,11 @@ alter table acervo_documentos enable row level security;
 alter table auditoria enable row level security;
 
 -- Função auxiliar: checa se usuário é membro do projeto ou sócio/admin
-create or replace function is_member(p_id uuid) returns boolean language sql stable security definer as $$
+create or replace function is_member(p_id uuid) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
-    select 1 from projeto_membros where projeto_id = p_id and usuario_id = auth.uid()
+    select 1 from public.projeto_membros where projeto_id = p_id and usuario_id = auth.uid()
   ) or exists (
-    select 1 from perfis where id = auth.uid() and papel in ('socio', 'admin')
+    select 1 from public.perfis where id = auth.uid() and papel in ('socio', 'admin')
   );
 $$;
 
@@ -214,8 +214,10 @@ create policy "Documentos restritos aos membros" on documentos
 
 -- Políticas de trechos: acervo é público para a firma; projeto é restrito aos membros
 create policy "Trechos de acervo para todos, projeto para membros" on trechos
-  for select using (
-    (zona = 'acervo' and auth.role() = 'authenticated')
+  for select
+  to authenticated
+  using (
+    (zona = 'acervo')
     or (zona = 'projeto' and is_member(projeto_id))
   );
 

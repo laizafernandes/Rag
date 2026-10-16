@@ -13,12 +13,13 @@ Este documento estabelece o roteiro técnico e o checklist de segurança para a 
   - Antes de aplicar `20261016000001_hybrid_search.sql`, confirme que as extensões estão ativas no banco:
     ```sql
     CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
-    CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
+    CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA extensions;
     ```
 - [ ] **Governança de Credenciais e Segredos**:
   - A `SUPABASE_SERVICE_ROLE_KEY` deve ser mantida **estritamente em ambiente de backend/worker**. Nunca deve vazar para bundles de frontend (`NEXT_PUBLIC_*`).
   - As requisições de clientes no frontend devem operar apenas com JWT de usuário autenticado (`get_current_user`) e respeitar o Row Level Security (RLS).
   - **Pendência Técnica**: atualizar `supabase-py` para suportar as novas chaves (`sb_secret_...`) antes da descontinuação das chaves legadas pelo Supabase (a versão atual `2.11.0` exige estritamente chaves em formato JWT).
+  - **Pendência de CI/CD**: adicionar etapa de CI que aplica todas as migrações do zero num Postgres com pgvector, para detectar erros de SQL que os testes com mocks não pegam.
 - [ ] **Políticas de RLS na tabela `trechos`**:
   - Valide se as políticas de RLS garantem o isolamento rigoroso por projeto:
     - Leitura/escrita permitida apenas quando o usuário autenticado for membro do projeto (`projetos_usuarios.usuario_id = auth.uid()`).
@@ -110,3 +111,34 @@ Para garantir que o ambiente de staging está operando de forma 100% autêntica 
   - **Acurácia de citação**: $100\%$ das respostas contendo `[Documento - Local]`.
   - **Acurácia de recusa**: $100\%$ de recusa em perguntas sem dados indexados.
   - **Latência média**: $\le 1.800$ ms com streaming ou geração de síntese.
+
+---
+
+## 6. Procedimento de Teste de Isolamento Estrito no Staging (Multi-Inquilino e RLS)
+
+Antes de aprovar a homologação, deve-se validar o isolamento ponta a ponta com dois usuários e dois projetos reais:
+
+- [ ] **Configuração do Cenário de Teste**:
+  - Criar dois usuários autenticados no Supabase Auth: `usuario_a@katalisis.test` e `usuario_b@katalisis.test`.
+  - Criar dois projetos distintos:
+    - **Projeto A** (`id_A`): criado por `usuario_a`. Ingerir documento confidencial exclusivo do Projeto A.
+    - **Projeto B** (`id_B`): criado por `usuario_b`. Ingerir documento confidencial exclusivo do Projeto B.
+- [ ] **Teste 1: Acesso Anônimo (Sem JWT)**:
+  - Executar chamada REST na tabela `trechos` e na RPC `match_trechos_hybrid`:
+    ```bash
+    curl -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/rest/v1/rpc/match_trechos_hybrid"
+    ```
+  - **Critério de Sucesso**: Retorno `401 Unauthorized` ou erro de permissão. Zero trechos retornados.
+- [ ] **Teste 2: Tentativa de Acesso Cruzado via Rota Backend (`POST /projects/{id_B}/query`)**:
+  - `usuario_a` tenta consultar o Projeto B enviando seu JWT de usuário autenticado no cabeçalho `Authorization: Bearer <jwt_usuario_a>`.
+  - **Critério de Sucesso**: O backend barra a requisição na camada de autorização (`verify_project_ownership`) retornando `HTTP 404 Not Found` ("Projeto não encontrado ou acesso não autorizado"). Nenhuma busca é executada.
+- [ ] **Teste 3: Tentativa de Acesso Cruzado Direto via RPC PostgREST (Bypass do Backend)**:
+  - `usuario_a` chama a RPC `match_trechos_hybrid` diretamente via PostgREST com seu JWT de `usuario_a`, passando o parâmetro `p_projeto_id = id_B`:
+    ```bash
+    curl -X POST "$SUPABASE_URL/rest/v1/rpc/match_trechos_hybrid" \
+      -H "apikey: $SUPABASE_ANON_KEY" \
+      -H "Authorization: Bearer <jwt_usuario_a>" \
+      -H "Content-Type: application/json" \
+      -d '{"p_projeto_id": "<id_B>", "p_query": "segredo"}'
+    ```
+  - **Critério de Sucesso**: Como a função opera como `SECURITY INVOKER`, o Postgres aplica o RLS da tabela `trechos`. Como `is_member(id_B)` retorna `false` para `usuario_a`, o Postgres retorna uma lista vazia `[]`. Zero vazamento de dados.

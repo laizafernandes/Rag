@@ -3,10 +3,13 @@
 -- Supabase PostgreSQL + pgvector + RLS + Storage Policies
 -- ==============================================================================
 
+-- 0. Schema para extensões isoladas
+CREATE SCHEMA IF NOT EXISTS extensions;
+
 -- 1. Extensões necessárias
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE EXTENSION IF NOT EXISTS "vector";
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS "vector" WITH SCHEMA extensions;
 
 -- 2. Tabela de Projetos
 CREATE TABLE IF NOT EXISTS public.projetos (
