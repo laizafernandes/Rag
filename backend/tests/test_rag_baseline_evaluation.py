@@ -225,3 +225,36 @@ async def test_recall_at_k_strictly_bounded_between_0_and_1():
         assert 0.0 <= res.recall_at_k <= 1.0, f"Caso {case.id} com Recall@K fora dos limites [0, 1]: {res.recall_at_k}"
         assert 0.0 <= res.precision_at_k <= 1.0, f"Caso {case.id} com Precision@K fora dos limites [0, 1]: {res.precision_at_k}"
 
+
+@pytest.mark.asyncio
+async def test_recall_exact_match_no_false_positives():
+    """Garante que substring parcial como 'Deck.pptx' NÃO case falsamente com 'Old_Deck.pptx'."""
+    evaluator = RAGEvaluator()
+
+    # Cria caso artificial onde a fonte esperada é Deck.pptx
+    from backend.app.evaluation.models import GoldenCase, EvaluationCriteria, CaseCategory, ReviewStatus
+    case = GoldenCase(
+        id="test-substring-false-positive",
+        categoria=CaseCategory.FACTUAL,
+        status_revisao=ReviewStatus.VALIDATED_CONSULTANT,
+        pergunta="Pergunta teste",
+        fontes_esperadas=["Deck.pptx"],
+        resposta_esperada="Resposta teste",
+        criterios=EvaluationCriteria(target_project_id=TEST_PROJECT_ALPHA)
+    )
+
+    # Simula fontes retornadas com Old_Deck.pptx
+    with patch.object(evaluator.hybrid_service, "hybrid_search") as mock_search, \
+         patch.object(evaluator.synthesizer, "synthesize") as mock_synth:
+        from backend.app.services.synthesizer import SynthesizedResponse
+        mock_search.return_value = []
+        mock_synth.return_value = SynthesizedResponse(
+            resposta="Evidência simulada",
+            fontes=[{"documento": "Old_Deck.pptx (Slide 1)", "trecho": "trecho"}]
+        )
+
+        res = await evaluator.evaluate_case(case, config_mode="hybrid_rrf")
+        assert res.recall_at_k == 0.0, f"Esperado recall 0.0 para match parcial falso, obtido: {res.recall_at_k}"
+        assert res.precision_at_k == 0.0
+
+

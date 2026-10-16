@@ -217,20 +217,27 @@ class RAGEvaluator:
                     failures.append(f"Vazamento de isolamento: documento {od} do projeto {forbidden_proj} acessado.")
 
         # 2. Avaliação de Recuperação (Recall@K, Precision@K, MRR)
-        expected_docs = [f.lower() for f in case.fontes_esperadas]
-        retrieved_docs = [f.get("documento", "").lower() for f in fontes]
+        expected_docs = [f.lower().strip() for f in case.fontes_esperadas]
+        retrieved_docs = [f.get("documento", "").strip() for f in fontes]
+
+        # Extrai o nome exato do arquivo removendo sufixos de localização como " (Slide 3)", " (Página 12)", etc.
+        extracted_retrieved_docs = [
+            re.sub(r'\s*\([^)]*\)$', '', rd).strip().lower()
+            for rd in retrieved_docs
+            if rd
+        ]
 
         k = max(1, len(retrieved_docs))
         if expected_docs:
-            hits = [d for d in retrieved_docs if any(ed in d for ed in expected_docs)]
-            # Recall@K mede a proporção de documentos esperados que foram efetivamente recuperados (0 <= recall <= 1)
-            matched_expected = [ed for ed in expected_docs if any(ed in rd for rd in retrieved_docs)]
-            recall_at_k = min(1.0, max(0.0, len(matched_expected) / len(expected_docs)))
-            precision_at_k = min(1.0, max(0.0, len(hits) / k)) if k > 0 else 0.0
+            # Match exato do nome do arquivo (evita falsos positivos como "Deck.pptx" casando com "Old_Deck.pptx")
+            hits = [rd for rd in extracted_retrieved_docs if rd in expected_docs]
+            matched_expected = [ed for ed in expected_docs if ed in extracted_retrieved_docs]
+            recall_at_k = len(matched_expected) / len(expected_docs)
+            precision_at_k = len(hits) / k if k > 0 else 0.0
 
             rr = 0.0
-            for rank, r_doc in enumerate(retrieved_docs, start=1):
-                if any(ed in r_doc for ed in expected_docs):
+            for rank, r_doc in enumerate(extracted_retrieved_docs, start=1):
+                if r_doc in expected_docs:
                     rr = 1.0 / rank
                     break
             mrr = rr
@@ -244,7 +251,10 @@ class RAGEvaluator:
         if case.criterios.require_citation:
             if fontes and len(fontes) >= case.criterios.min_sources:
                 if expected_docs:
-                    citation_correct = any(any(ed in f.get("documento", "").lower() for ed in expected_docs) for f in fontes)
+                    citation_correct = any(
+                        re.sub(r'\s*\([^)]*\)$', '', f.get("documento", "")).strip().lower() in expected_docs
+                        for f in fontes
+                    )
                 else:
                     citation_correct = True
             else:
