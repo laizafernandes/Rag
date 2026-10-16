@@ -16,6 +16,46 @@ create table if not exists perfis (
   criado_em timestamptz default now()
 );
 
+-- Trigger de Proteção contra Escalonamento de Privilégio em Perfis
+CREATE OR REPLACE FUNCTION public.trg_bloqueia_escalonamento_papel()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_is_admin boolean := false;
+BEGIN
+    -- 1. Permite operações administrativas legítimas (service_role ou postgres)
+    IF current_user IN ('service_role', 'postgres') THEN
+        RETURN NEW;
+    END IF;
+
+    -- 2. Checa se o usuário atual autenticado possui papel de admin confirmado
+    SELECT EXISTS (
+        SELECT 1 FROM public.perfis
+        WHERE id = auth.uid() AND papel = 'admin'
+    ) INTO v_is_admin;
+
+    -- 3. No INSERT: se usuário comum tentar inserir papel elevado, força 'consultor'
+    IF TG_OP = 'INSERT' THEN
+        IF NOT v_is_admin THEN
+            NEW.papel := 'consultor';
+        END IF;
+
+    -- 4. No UPDATE: se tentar alterar papel sem ser admin, bloqueia imediatamente
+    ELSIF TG_OP = 'UPDATE' THEN
+        IF NEW.papel IS DISTINCT FROM OLD.papel AND NOT v_is_admin THEN
+            RAISE EXCEPTION 'Apenas administradores podem alterar o papel de um usuário.';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY INVOKER SET search_path = '';
+
+DROP TRIGGER IF EXISTS trg_perfis_papel_protect ON public.perfis;
+CREATE TRIGGER trg_perfis_papel_protect
+    BEFORE INSERT OR UPDATE OF papel ON public.perfis
+    FOR EACH ROW
+    EXECUTE FUNCTION public.trg_bloqueia_escalonamento_papel();
+
 -- 2. Projetos em Andamento (Área de Trabalho Restrita)
 create table if not exists projetos (
   id uuid primary key default gen_random_uuid(),
