@@ -87,6 +87,25 @@ create table if not exists projeto_membros (
   primary key (projeto_id, usuario_id)
 );
 
+-- Trigger para vincular atomicamente o criador do projeto como 'lider' em projeto_membros
+CREATE OR REPLACE FUNCTION public.trg_projetos_criador_membro_sync()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.criado_por IS NOT NULL THEN
+        INSERT INTO public.projeto_membros (projeto_id, usuario_id, papel, funcao)
+        VALUES (NEW.id, NEW.criado_por, 'lider', 'Líder / Criador do Projeto')
+        ON CONFLICT (projeto_id, usuario_id) DO NOTHING;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
+
+DROP TRIGGER IF EXISTS trg_projetos_criador_membro ON public.projetos;
+CREATE TRIGGER trg_projetos_criador_membro
+    AFTER INSERT ON public.projetos
+    FOR EACH ROW
+    EXECUTE FUNCTION public.trg_projetos_criador_membro_sync();
+
 -- 4. Marcos e Entregáveis do Projeto
 create table if not exists marcos (
   id uuid primary key default gen_random_uuid(),

@@ -16,14 +16,7 @@ ALLOWED_EXTENSIONS = {
 }
 rag_engine = LightRAGEngine()
 
-def verify_project_ownership(supabase, project_id: str, user_id: str):
-    """Verifica se o projeto existe e pertence ao usuário."""
-    proj = supabase.table("projetos").select("id").eq("id", project_id).eq("criado_por", user_id).execute()
-    if not proj.data:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Projeto não encontrado ou acesso não autorizado"
-        )
+from backend.app.auth import get_current_user, verify_project_membership, verify_project_ownership
 
 @router.get("", response_model=DocumentListResponse)
 async def list_documents(

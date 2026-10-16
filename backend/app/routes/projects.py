@@ -46,18 +46,7 @@ async def create_project(
             detail="Falha ao criar o projeto"
         )
     created_proj = res.data[0]
-
-    # Vincular criador como líder na tabela de membros
-    try:
-        supabase.table("projeto_membros").insert({
-            "projeto_id": created_proj["id"],
-            "usuario_id": user_id,
-            "papel": "lider",
-            "funcao": "Líder de Projeto"
-        }).execute()
-    except Exception:
-        pass
-
+    # O vínculo do criador como líder em projeto_membros é realizado atomicamente pelo trigger de banco
     return _format_project_response(created_proj)
 
 @router.get("", response_model=ProjectListResponse)

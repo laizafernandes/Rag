@@ -32,7 +32,8 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials | None = De
             "id": str(user.id),
             "email": user.email,
             "role": user.role,
-            "user_metadata": user.user_metadata or {}
+            "user_metadata": user.user_metadata or {},
+            "token": token
         }
     except HTTPException:
         raise
@@ -42,3 +43,42 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials | None = De
             detail="Falha na validação de credenciais",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+def verify_project_membership(supabase_client, project_id: str, user_id: str) -> Dict[str, Any]:
+    """
+    Valida existência do projeto e autorização estrita do usuário.
+    Regra 100% alinhada à função is_member do RLS no Postgres:
+      - O usuário deve ser membro do projeto em public.projeto_membros; OU
+      - O usuário deve possuir papel 'socio' ou 'admin' em public.perfis.
+    (Sem atalho para criado_por; o criador é inserido como líder pelo trigger).
+
+    Retorna 404 tanto para projeto inexistente quanto para usuário sem autorização,
+    evitando enumeração e vazamento de metadados sobre quais projetos existem.
+    """
+    # 1. Verifica existência do projeto
+    proj_res = supabase_client.table("projetos").select("id, criado_por, responsavel_id").eq("id", project_id).execute()
+    if not proj_res.data:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Projeto não encontrado ou acesso não autorizado"
+        )
+    proj = proj_res.data[0]
+
+    # 2. Checa se o usuário é membro em projeto_membros
+    membro_res = supabase_client.table("projeto_membros").select("usuario_id, papel").eq("projeto_id", project_id).eq("usuario_id", user_id).execute()
+    if membro_res.data:
+        return proj
+
+    # 3. Checa se o usuário é sócio ou admin em perfis
+    perfil_res = supabase_client.table("perfis").select("papel").eq("id", user_id).execute()
+    if perfil_res.data and perfil_res.data[0].get("papel") in ("socio", "admin"):
+        return proj
+
+    # 4. Sem autorização: 404 idêntico
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Projeto não encontrado ou acesso não autorizado"
+    )
+
+verify_project_ownership = verify_project_membership

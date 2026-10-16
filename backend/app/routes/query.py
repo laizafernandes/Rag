@@ -2,10 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from typing import Dict, Any, Optional
 from uuid import UUID
-from backend.app.auth import get_current_user
-from backend.app.database import get_supabase_admin
+from backend.app.auth import get_current_user, verify_project_membership, verify_project_ownership
+from backend.app.database import get_supabase_admin, get_supabase_client
 from backend.app.config import settings
-from backend.app.routes.documents import verify_project_ownership
 from worker.app.rag_engine import LightRAGEngine
 
 from backend.app.services.hybrid_search import HybridSearchService
@@ -48,7 +47,7 @@ async def query_project(
     """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
-    verify_project_ownership(supabase, str(project_id), user_id)
+    verify_project_membership(supabase, str(project_id), user_id)
 
     # Verificar se o projeto possui documentos cadastrados
     docs_res = supabase.table("documentos").select("id, nome, status").eq("projeto_id", str(project_id)).execute()
