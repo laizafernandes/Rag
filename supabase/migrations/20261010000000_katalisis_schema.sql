@@ -263,7 +263,8 @@ create policy "Projetos acessíveis por membros" on projetos
 
 create policy "Gerentes e sócios criam projetos" on projetos
   for insert with check (
-    exists (select 1 from perfis where id = auth.uid() and papel in ('admin', 'socio', 'gerente'))
+    criado_por = auth.uid()
+    and exists (select 1 from perfis where id = auth.uid() and papel in ('admin', 'socio', 'gerente') and ativo = true)
   );
 
 create policy "Membros editam projetos" on projetos
