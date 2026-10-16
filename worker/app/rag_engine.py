@@ -3,6 +3,7 @@ Motor de indexação e consulta LightRAG com ontologia estrita e isolamento por 
 Suporta exclusão de documentos do grafo e retorno estruturado de fontes (trechos e entidades).
 """
 import os
+import re
 import yaml
 import logging
 from typing import Dict, Any, Optional
@@ -91,16 +92,13 @@ class LightRAGEngine:
             return mock_rag
 
     async def index_document(self, project_id: str, text_content: str, doc_id: Optional[str] = None, doc_name: Optional[str] = None):
-        """Indexa o conteúdo de texto no grafo de conhecimento do projeto."""
+        """Indexa o conteúdo de texto no grafo de conhecimento do projeto sem poluir com prompt."""
         rag = self.get_or_create_rag(project_id)
-        # Injeta a diretriz ontológica Katalisis no conteúdo para forçar a extração correta
-        guideline = self._build_entity_prompt()
-        prompt_enriched = f"[DIRETRIZ DE ONTOLOGIA KATALISIS: {guideline}]\n\n{text_content}"
 
         if hasattr(rag, "ainsert"):
-            await rag.ainsert(prompt_enriched)
+            await rag.ainsert(text_content)
         elif hasattr(rag, "insert"):
-            rag.insert(prompt_enriched)
+            rag.insert(text_content)
         else:
             await rag.mock_insert(text_content, doc_id=doc_id, doc_name=doc_name)
 
@@ -171,17 +169,40 @@ class LightRAGEngine:
 
 
 class MockLightRAG:
-    """Implementação mock para execução de testes locais e validação de isolamento."""
+    """
+    Implementação mock para execução de testes locais e validação de isolamento hermético.
+    Realiza busca por blocos semânticos (slides, notas, abas, parágrafos) preservando
+    números, KPIs e evidências sem truncar em lines[0] nem retornar o documento inteiro.
+    """
+    STOPWORDS = {
+        "qual", "quais", "como", "onde", "quando", "quem", "quanto", "quantos", "quanta", "quantas",
+        "para", "sobre", "entre", "este", "esta", "estes", "estas", "esse", "essa", "esses", "essas",
+        "aquele", "aquela", "com", "por", "que", "de", "da", "do", "das", "dos", "em", "na", "no",
+        "nas", "nos", "um", "uma", "uns", "umas", "ao", "aos", "à", "às", "pelo", "pela", "pelos",
+        "pelas", "se", "seu", "sua", "seus", "suas", "tem", "temos", "foi", "foram", "são", "ser",
+        "projeto", "documento", "informações", "dados"
+    }
+
     def __init__(self, workspace: str, entity_types: list[str]):
         self.workspace = workspace
         self.entity_types = entity_types
         self.docs: list[dict[str, Any]] = []
 
     async def mock_insert(self, text: str, doc_id: Optional[str] = None, doc_name: Optional[str] = None):
+        # Divide o conteúdo em blocos semânticos (slides '## [Slide X]', abas '## [Aba: Y]', ou parágrafos)
+        raw_blocks = [b.strip() for b in text.split("\n\n---\n\n") if b.strip()]
+        if len(raw_blocks) <= 1:
+            raw_blocks = [b.strip() for b in text.split("\n\n## ") if b.strip()]
+            raw_blocks = [b if b.startswith("## ") else f"## {b}" for b in raw_blocks]
+
+        if not raw_blocks:
+            raw_blocks = [p.strip() for p in text.split("\n\n") if len(p.strip()) > 20]
+
         self.docs.append({
             "id": doc_id or f"doc-{len(self.docs)+1}",
             "name": doc_name or f"Documento_{len(self.docs)+1}",
-            "content": text
+            "content": text,
+            "blocks": raw_blocks or [text]
         })
 
     async def mock_delete(self, doc_id: str):
@@ -193,40 +214,112 @@ class MockLightRAG:
 
     async def mock_query_with_sources(self, query: str, mode: str = "mix") -> dict[str, Any]:
         query_lower = query.lower()
-        matched_sources = []
+        # Limpa pontuação simples para extrair tokens substantivos
+        clean_terms = re.findall(r'[a-zA-Z0-9áéíóúâêîôûãõçÁÉÍÓÚÂÊÎÔÛÃÕÇºª/%-]+', query_lower)
+        substantive_words = [w for w in clean_terms if len(w) >= 3 and w not in self.STOPWORDS]
+
+        if not substantive_words and not clean_terms:
+            return {
+                "resposta": f"Não foram encontradas informações sobre '{query}' nos documentos indexados deste projeto (Workspace isolado: {self.workspace}).",
+                "fontes": [],
+                "modo": mode,
+                "workspace": self.workspace
+            }
+
+        candidate_blocks: list[dict[str, Any]] = []
 
         for d in self.docs:
-            content_lower = d["content"].lower()
-            # Verifica se alguma palavra-chave da consulta está no conteúdo
-            words = [w for w in query_lower.split() if len(w) > 3]
-            match_found = any(w in content_lower for w in words)
-            if match_found or len(self.docs) == 1:
-                # Extrai primeiro parágrafo relevante como trecho
-                lines = [l.strip() for l in d["content"].split("\n") if len(l.strip()) > 10]
-                trecho = lines[0] if lines else d["content"][:200]
-                matched_sources.append({
-                    "documento": d["name"],
-                    "trecho": trecho,
-                    "tipo": "grafo + vetor" if mode == "mix" else mode,
-                    "entidades": [e for e in self.entity_types if e.lower() in content_lower] or self.entity_types[:2]
-                })
+            doc_name = d["name"]
+            blocks = d.get("blocks", [d["content"]])
 
-        if matched_sources:
+            for b_idx, block in enumerate(blocks):
+                block_lower = block.lower()
+                matches = 0
+                matched_keywords = []
+
+                for term in substantive_words:
+                    if term in block_lower:
+                        matches += 1
+                        matched_keywords.append(term)
+
+                # Verifica se há match por termos compostos ou expressões exatas
+                if len(substantive_words) >= 2:
+                    joined_pair = f"{substantive_words[0]} {substantive_words[1]}"
+                    if joined_pair in block_lower:
+                        matches += 2
+
+                # Exige pelo menos 1 match substantivo forte
+                if matches > 0:
+                    # Extrai localização (ex: Slide, Aba, Parágrafo)
+                    local_match = re.search(r'\[(Slide\s*\d+|Aba:[^\]]+)\]', block)
+                    local_label = local_match.group(1) if local_match else f"Trecho {b_idx+1}"
+
+                    # Seleciona o trecho mais informativo (respeitando limite para não cuspir o documento todo)
+                    clean_lines = [l.strip() for l in block.split("\n") if l.strip() and not l.strip().startswith("# Apresentação:")]
+                    snippet = "\n".join(clean_lines[:5]) if clean_lines else block[:300]
+                    if len(snippet) > 400:
+                        snippet = snippet[:400] + "..."
+
+                    score = matches / max(1, len(substantive_words))
+                    candidate_blocks.append({
+                        "doc_name": doc_name,
+                        "local": local_label,
+                        "trecho": snippet,
+                        "full_block": block,
+                        "score": score,
+                        "matches": matches,
+                        "matched_keywords": matched_keywords
+                    })
+
+        # Ordena candidatos pela relevância
+        candidate_blocks.sort(key=lambda x: (x["matches"], x["score"]), reverse=True)
+
+        # Filtro estrito: se a melhor correspondência tiver score muito baixo e houver muitas palavras na query, não alucina
+        if candidate_blocks and candidate_blocks[0]["matches"] >= 1:
+            # Seleciona top 3 fontes distintas
+            selected_sources: list[dict[str, Any]] = []
+            seen_docs = set()
+
+            for cand in candidate_blocks:
+                doc_key = f"{cand['doc_name']}::{cand['local']}"
+                if doc_key not in seen_docs:
+                    seen_docs.add(doc_key)
+                    # Mapeia entidades da ontologia presentes no trecho
+                    entities = [e for e in self.entity_types if e.lower() in cand["full_block"].lower()]
+                    selected_sources.append({
+                        "documento": cand["doc_name"],
+                        "local": cand["local"],
+                        "trecho": cand["trecho"],
+                        "tipo": "grafo + vetor" if mode == "mix" else mode,
+                        "entidades": entities or self.entity_types[:2]
+                    })
+                if len(selected_sources) >= 3:
+                    break
+
+            # Constrói resposta contextualizada fundamentada nas fontes reais
+            best = selected_sources[0]
             resposta = (
                 f"Com base na análise do grafo e vetores do workspace [{self.workspace}], foram localizadas "
-                f"informações em {len(matched_sources)} documento(s):\n"
-                f"- {matched_sources[0]['trecho']}\n\n"
-                f"Entidades da ontologia mapeadas: {', '.join(matched_sources[0]['entidades'])}."
-            )
-        else:
-            resposta = (
-                f"Não foram encontradas informações sobre '{query}' nos documentos indexados deste projeto "
-                f"(Workspace isolado: {self.workspace})."
+                f"informações em {len(selected_sources)} documento(s):\n\n"
+                f"Fonte principal ({best['documento']} - {best.get('local', 'Trecho')}):\n"
+                f"{best['trecho']}\n\n"
+                f"Entidades da ontologia mapeadas: {', '.join(best['entidades'])}."
             )
 
+            return {
+                "resposta": resposta,
+                "fontes": selected_sources,
+                "modo": mode,
+                "workspace": self.workspace
+            }
+
+        # Declaração explícita de recusa quando não há dados
         return {
-            "resposta": resposta,
-            "fontes": matched_sources,
+            "resposta": (
+                f"Não foram encontradas informações sobre '{query}' nos documentos indexados deste projeto "
+                f"(Workspace isolado: {self.workspace})."
+            ),
+            "fontes": [],
             "modo": mode,
             "workspace": self.workspace
         }

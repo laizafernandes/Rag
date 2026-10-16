@@ -1,29 +1,79 @@
 """
-Worker autônomo de ingestão de documentos.
-Consome da fila Supabase, processa com Docling e indexa no LightRAG.
+Worker autônomo de ingestão e processamento de documentos.
+Consome da fila Supabase, extrai chunks estruturados contextualizados,
+persiste na tabela 'trechos' com idempotência e indexa no LightRAG.
 """
 import time
 import tempfile
 import os
 import logging
 import asyncio
+from typing import List, Optional
 from supabase import create_client, Client
 from worker.app.config import worker_settings
 from worker.app.doc_parser import DoclingParser
+from worker.app.chunker import StructuredChunker, DocumentChunk
 from worker.app.rag_engine import LightRAGEngine
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("IngestionWorker")
 
 class IngestionWorker:
-    def __init__(self):
-        self.supabase: Client = create_client(
-            worker_settings.SUPABASE_URL,
-            worker_settings.SUPABASE_SERVICE_ROLE_KEY
-        )
+    def __init__(self, supabase_client: Optional[Client] = None):
+        if supabase_client is not None:
+            self.supabase = supabase_client
+        else:
+            try:
+                self.supabase: Client = create_client(
+                    worker_settings.SUPABASE_URL,
+                    worker_settings.SUPABASE_SERVICE_ROLE_KEY
+                )
+            except Exception as e:
+                logger.warning(f"Não foi possível conectar ao Supabase ({e}). Usando mock/cliente nulo.")
+                self.supabase = None
         self.parser = DoclingParser()
+        self.chunker = StructuredChunker()
         self.rag_engine = LightRAGEngine()
         self.running = False
+
+    async def persist_chunks(self, project_id: str, doc_id: str, chunks: List[DocumentChunk]):
+        """
+        Persiste chunks na tabela 'trechos' de forma idempotente.
+        Remove chunks prévios do documento antes de inserir a nova versão.
+        """
+        if not chunks:
+            return
+
+        # 1. Idempotência: Excluir chunks antigos deste documento para evitar duplicações
+        try:
+            self.supabase.table("trechos").delete().eq("documento_id", doc_id).execute()
+        except Exception as e:
+            logger.warning(f"Aviso ao limpar chunks antigos do documento {doc_id}: {e}")
+
+        # 2. Preparar registros para inserção em lote
+        rows = []
+        for c in chunks:
+            rows.append({
+                "zona": "projeto",
+                "projeto_id": project_id,
+                "documento_id": doc_id,
+                "local": c.local,
+                "conteudo": c.conteudo,
+                "chunk_index": c.chunk_index,
+                "tipo_conteudo": c.tipo_conteudo,
+                "documento_versao": c.documento_versao,
+                "metadados": c.metadados
+            })
+
+        # Inserção em lotes de 50
+        batch_size = 50
+        for i in range(0, len(rows), batch_size):
+            batch = rows[i:i + batch_size]
+            res = self.supabase.table("trechos").insert(batch).execute()
+            if hasattr(res, "data") and res.data is None and hasattr(res, "error") and res.error:
+                raise RuntimeError(f"Falha ao persistir lote de trechos no banco: {res.error}")
+
+        logger.info(f"Persistidos {len(rows)} chunks na tabela 'trechos' para o documento {doc_id}.")
 
     async def process_document(self, doc: dict):
         doc_id = doc["id"]
@@ -50,35 +100,49 @@ class IngestionWorker:
                 tmp.write(file_bytes)
                 temp_file_path = tmp.name
 
-            # 3. Extrair texto e estrutura com Docling
-            logger.info(f"Extraindo conteúdo estruturado com Docling ({ext})...")
+            # 3. Extrair conteúdo completo para o grafo
             markdown_content = self.parser.parse_document(temp_file_path)
-
             if not markdown_content or len(markdown_content.strip()) == 0:
                 raise ValueError("Nenhum texto pôde ser extraído do documento.")
 
-            logger.info(f"Conteúdo extraído com sucesso ({len(markdown_content)} caracteres). Indexando no LightRAG...")
+            # 4. Extrair chunks estruturados e contextualizados
+            chunks = self.chunker.chunk_document(
+                file_path=temp_file_path,
+                doc_id=doc_id,
+                project_id=project_id,
+                doc_name=doc_name
+            )
 
-            # 4. Indexar no LightRAG (modo isolado por workspace do projeto)
+            if not chunks:
+                raise ValueError("Nenhum chunk estruturado pôde ser gerado para o documento.")
+
+            # 5. Persistir chunks na tabela 'trechos' (garante idempotência e sincronização de busca)
+            await self.persist_chunks(project_id, doc_id, chunks)
+
+            # 6. Indexar no LightRAG (sem poluição de prompt ontológico no texto)
             await self.rag_engine.index_document(project_id, markdown_content, doc_id=doc_id, doc_name=doc_name)
 
-            # 5. Atualizar status para 'pronto'
+            # 7. Atualizar status para 'pronto'
             self.supabase.table("documentos").update({
                 "status": "pronto",
                 "erro": None,
                 "metadados": {
                     "extracted_chars": len(markdown_content),
-                    "parser": "docling"
+                    "total_chunks": len(chunks),
+                    "parser": "docling_structured_chunker"
                 }
             }).eq("id", doc_id).execute()
 
-            logger.info(f"==> Documento '{doc_name}' processado e indexado com SUCESSO!")
+            logger.info(f"==> Documento '{doc_name}' processado, particionado em {len(chunks)} chunks e indexado com SUCESSO!")
 
         except Exception as e:
             logger.error(f"Erro ao processar documento '{doc_name}': {str(e)}", exc_info=True)
+            # Incrementa tentativas e marca como erro
+            tentativas_atuais = doc.get("tentativas", 0) or 0
             self.supabase.table("documentos").update({
                 "status": "erro",
-                "erro": str(e)
+                "erro": str(e),
+                "tentativas": tentativas_atuais + 1
             }).eq("id", doc_id).execute()
 
         finally:
