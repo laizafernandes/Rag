@@ -54,21 +54,23 @@ def _validar_api_key(api_key: str, project_id: Optional[str] = None) -> Tuple[bo
             except Exception:
                 pass
 
-        # 2. Checagem dinâmica: o criado_por ainda é líder do projeto, sócio ou admin?
+        # 2. Checagem dinâmica: o criado_por ainda é líder do projeto, sócio ou admin E ativo?
         criador_id = key_data.get("criado_por")
         proj_id = key_data.get("projeto_id")
         if not criador_id:
             return False, "Acesso negado: Usuário criador da chave não encontrado ou inativo.", None
 
-        if proj_id:
-            perfil = supabase.table("perfis").select("papel").eq("id", str(criador_id)).execute()
-            is_partner_or_admin = perfil.data and perfil.data[0].get("papel") in ("socio", "admin")
+        perfil = supabase.table("perfis").select("papel, ativo").eq("id", str(criador_id)).execute()
+        if not perfil.data or not perfil.data[0].get("ativo", False):
+            return False, "Acesso negado: O usuário que gerou esta chave está inativo.", None
 
-            if not is_partner_or_admin:
-                membro = supabase.table("projeto_membros").select("papel").eq("projeto_id", str(proj_id)).eq("usuario_id", str(criador_id)).execute()
-                is_active_leader = membro.data and membro.data[0].get("papel") in ("lider", "socio")
-                if not is_active_leader:
-                    return False, "Acesso negado: O usuário que gerou esta chave não possui mais privilégios no projeto.", None
+        is_partner_or_admin = perfil.data[0].get("papel") in ("socio", "admin")
+
+        if proj_id and not is_partner_or_admin:
+            membro = supabase.table("projeto_membros").select("papel").eq("projeto_id", str(proj_id)).eq("usuario_id", str(criador_id)).execute()
+            is_active_leader = membro.data and membro.data[0].get("papel") in ("lider", "socio")
+            if not is_active_leader:
+                return False, "Acesso negado: O usuário que gerou esta chave não possui mais privilégios no projeto.", None
 
         # Se project_id foi fornecido, validar que a chave pertence ao projeto solicitado
         if project_id and key_data.get("projeto_id"):

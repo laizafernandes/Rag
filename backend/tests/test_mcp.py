@@ -114,8 +114,8 @@ def test_mcp_rejeita_chave_quando_criador_perdeu_privilegios():
                     }
                 ]
             elif table_name == "perfis":
-                # Criador é apenas consultor (não é socio nem admin)
-                builder.select().eq().execute.return_value.data = [{"papel": "consultor"}]
+                # Criador é consultor ativo (não é socio nem admin)
+                builder.select().eq().execute.return_value.data = [{"papel": "consultor", "ativo": True}]
             elif table_name == "projeto_membros":
                 # Não é líder nem sócio no projeto (ex: foi removido ou é membro comum)
                 builder.select().eq().eq().execute.return_value.data = []
@@ -142,4 +142,33 @@ def test_mcp_rejeita_chave_quando_criador_nulo():
         ]
         result = listar_projetos(api_key="onto_live_orphaned_key_12345")
         assert "Usuário criador da chave não encontrado ou inativo" in result
+
+
+def test_mcp_rejeita_chave_quando_criador_inativo():
+    """Valida que chave de criador cujo perfil está inativo (ativo=False) é rejeitada."""
+    with patch("backend.app.mcp_server.get_supabase_admin") as mock:
+        mock_client = MagicMock()
+        mock.return_value = mock_client
+
+        def mock_table(table_name):
+            builder = MagicMock()
+            if table_name == "api_keys":
+                builder.select().eq().execute.return_value.data = [
+                    {
+                        "id": "key-inactive-user",
+                        "projeto_id": "proj-1",
+                        "criado_por": "user-inactive",
+                        "expira_em": "2099-01-01T00:00:00Z",
+                        "revogada_em": None
+                    }
+                ]
+            elif table_name == "perfis":
+                # Criador desativado da firma
+                builder.select().eq().execute.return_value.data = [{"papel": "socio", "ativo": False}]
+            return builder
+
+        mock_client.table.side_effect = mock_table
+        result = listar_projetos(api_key="onto_live_inactive_creator_key")
+        assert "O usuário que gerou esta chave está inativo" in result
+
 

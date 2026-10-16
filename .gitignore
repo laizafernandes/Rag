@@ -65,3 +65,8 @@ Thumbs.db
 storage/
 lightrag_cache/
 data/
+
+# Supabase CLI temp files
+.temp/
+supabase/.temp/
+

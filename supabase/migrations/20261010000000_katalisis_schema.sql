@@ -242,12 +242,14 @@ alter table acervo_projetos enable row level security;
 alter table acervo_documentos enable row level security;
 alter table auditoria enable row level security;
 
--- Função auxiliar: checa se usuário é membro do projeto ou sócio/admin
+-- Função auxiliar: checa se usuário é membro ativo do projeto ou sócio/admin ativo
 create or replace function is_member(p_id uuid) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
-    select 1 from public.projeto_membros where projeto_id = p_id and usuario_id = auth.uid()
+    select 1 from public.projeto_membros pm
+    join public.perfis p on p.id = pm.usuario_id
+    where pm.projeto_id = p_id and pm.usuario_id = auth.uid() and p.ativo = true
   ) or exists (
-    select 1 from public.perfis where id = auth.uid() and papel in ('socio', 'admin')
+    select 1 from public.perfis where id = auth.uid() and papel in ('socio', 'admin') and ativo = true
   );
 $$;
 

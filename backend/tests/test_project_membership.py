@@ -56,6 +56,10 @@ USER_SOCIO = "55555555-5555-5555-5555-555555555555"
 USER_ADMIN = "66666666-6666-6666-6666-666666666666"
 
 
+USER_INACTIVE_MEMBER = "77777777-7777-7777-7777-777777777777"
+USER_INACTIVE_SOCIO = "88888888-8888-8888-8888-888888888888"
+
+
 @pytest.fixture
 def base_supabase():
     return MockSupabaseClient(
@@ -64,14 +68,17 @@ def base_supabase():
         ],
         projeto_membros=[
             {"projeto_id": PROJ_ID, "usuario_id": USER_CREATOR, "papel": "lider"},
-            {"projeto_id": PROJ_ID, "usuario_id": USER_MEMBER, "papel": "membro"}
+            {"projeto_id": PROJ_ID, "usuario_id": USER_MEMBER, "papel": "membro"},
+            {"projeto_id": PROJ_ID, "usuario_id": USER_INACTIVE_MEMBER, "papel": "membro"}
         ],
         perfis=[
-            {"id": USER_CREATOR, "papel": "consultor"},
-            {"id": USER_MEMBER, "papel": "consultor"},
-            {"id": USER_NON_MEMBER, "papel": "consultor"},
-            {"id": USER_SOCIO, "papel": "socio"},
-            {"id": USER_ADMIN, "papel": "admin"},
+            {"id": USER_CREATOR, "papel": "consultor", "ativo": True},
+            {"id": USER_MEMBER, "papel": "consultor", "ativo": True},
+            {"id": USER_NON_MEMBER, "papel": "consultor", "ativo": True},
+            {"id": USER_SOCIO, "papel": "socio", "ativo": True},
+            {"id": USER_ADMIN, "papel": "admin", "ativo": True},
+            {"id": USER_INACTIVE_MEMBER, "papel": "consultor", "ativo": False},
+            {"id": USER_INACTIVE_SOCIO, "papel": "socio", "ativo": False},
         ]
     )
 
@@ -131,3 +138,18 @@ def test_membership_nonexistent_project(base_supabase):
     with pytest.raises(HTTPException) as exc_info:
         verify_project_membership(base_supabase, "00000000-0000-0000-0000-000000000000", USER_MEMBER)
     assert exc_info.value.status_code == 404
+
+
+def test_membership_inactive_member_receives_404(base_supabase):
+    """Membro cadastrado na equipe com perfil inativo (ativo=False) recebe 404."""
+    with pytest.raises(HTTPException) as exc_info:
+        verify_project_membership(base_supabase, PROJ_ID, USER_INACTIVE_MEMBER)
+    assert exc_info.value.status_code == 404
+
+
+def test_membership_inactive_socio_receives_404(base_supabase):
+    """Sócio com perfil inativo (ativo=False) perde o privilégio amplo e recebe 404."""
+    with pytest.raises(HTTPException) as exc_info:
+        verify_project_membership(base_supabase, PROJ_ID, USER_INACTIVE_SOCIO)
+    assert exc_info.value.status_code == 404
+

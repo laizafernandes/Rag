@@ -49,11 +49,12 @@ def verify_project_membership(supabase_client, project_id: str, user_id: str) ->
     """
     Valida existência do projeto e autorização estrita do usuário.
     Regra 100% alinhada à função is_member do RLS no Postgres:
-      - O usuário deve ser membro do projeto em public.projeto_membros; OU
-      - O usuário deve possuir papel 'socio' ou 'admin' em public.perfis.
+      - O usuário deve possuir perfil ativo (public.perfis.ativo = true); E
+      - (O usuário deve ser membro do projeto em public.projeto_membros; OU
+         O usuário deve possuir papel 'socio' ou 'admin' em public.perfis).
     (Sem atalho para criado_por; o criador é inserido como líder pelo trigger).
 
-    Retorna 404 tanto para projeto inexistente quanto para usuário sem autorização,
+    Retorna 404 tanto para projeto inexistente quanto para usuário sem autorização ou inativo,
     evitando enumeração e vazamento de metadados sobre quais projetos existem.
     """
     # 1. Verifica existência do projeto
@@ -65,17 +66,25 @@ def verify_project_membership(supabase_client, project_id: str, user_id: str) ->
         )
     proj = proj_res.data[0]
 
-    # 2. Checa se o usuário é membro em projeto_membros
+    # 2. Checa status do perfil (ativo = true é pré-requisito obrigatório)
+    perfil_res = supabase_client.table("perfis").select("papel, ativo").eq("id", user_id).execute()
+    if not perfil_res.data or not perfil_res.data[0].get("ativo", False):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Projeto não encontrado ou acesso não autorizado"
+        )
+    papel = perfil_res.data[0].get("papel")
+
+    # 3. Ramo sócio / admin ativo
+    if papel in ("socio", "admin"):
+        return proj
+
+    # 4. Ramo membro ativo da equipe em projeto_membros
     membro_res = supabase_client.table("projeto_membros").select("usuario_id, papel").eq("projeto_id", project_id).eq("usuario_id", user_id).execute()
     if membro_res.data:
         return proj
 
-    # 3. Checa se o usuário é sócio ou admin em perfis
-    perfil_res = supabase_client.table("perfis").select("papel").eq("id", user_id).execute()
-    if perfil_res.data and perfil_res.data[0].get("papel") in ("socio", "admin"):
-        return proj
-
-    # 4. Sem autorização: 404 idêntico
+    # 5. Sem autorização: 404 idêntico
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail="Projeto não encontrado ou acesso não autorizado"

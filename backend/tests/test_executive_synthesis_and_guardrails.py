@@ -256,7 +256,7 @@ def test_query_route_integration_with_synthesizer():
     mock_user = {"id": "test-user-uuid", "email": "consultor@katalisis.com"}
 
     with patch("backend.app.routes.query.get_current_user", return_value=mock_user), \
-         patch("backend.app.routes.query.verify_project_ownership", return_value=True), \
+         patch("backend.app.routes.query.verify_project_membership", return_value={"id": TEST_PROJECT_ALPHA}), \
          patch("backend.app.routes.query.get_supabase_admin") as mock_db:
 
         mock_db.return_value.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [

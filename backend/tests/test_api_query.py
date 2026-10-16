@@ -15,13 +15,27 @@ def mock_supabase():
 def test_query_project_with_sources(mock_supabase):
     project_id = "11111111-1111-1111-1111-111111111111"
 
-    # Mock validação de propriedade do projeto
-    mock_supabase.table().select().eq().eq().execute.return_value.data = [{"id": project_id}]
+    def table_router(table_name):
+        mock_tbl = MagicMock()
+        if table_name == "projetos":
+            mock_tbl.select.return_value.eq.return_value.execute.return_value.data = [
+                {"id": project_id, "criado_por": "user-1", "responsavel_id": "user-1"}
+            ]
+        elif table_name == "perfis":
+            mock_tbl.select.return_value.eq.return_value.execute.return_value.data = [
+                {"papel": "consultor", "ativo": True}
+            ]
+        elif table_name == "projeto_membros":
+            mock_tbl.select.return_value.eq.return_value.eq.return_value.execute.return_value.data = [
+                {"id": "membro-1", "projeto_id": project_id, "usuario_id": "00000000-0000-0000-0000-000000000001"}
+            ]
+        elif table_name == "documentos":
+            mock_tbl.select.return_value.eq.return_value.execute.return_value.data = [
+                {"id": "doc-1", "nome": "manual_caldeira.md", "status": "pronto"}
+            ]
+        return mock_tbl
 
-    # Mock documentos existentes no projeto
-    mock_supabase.table().select().eq().execute.return_value.data = [
-        {"id": "doc-1", "nome": "manual_caldeira.md", "status": "pronto"}
-    ]
+    mock_supabase.table.side_effect = table_router
 
     with patch("backend.app.routes.query.rag_engine.query_with_sources", new_callable=AsyncMock) as mock_rag:
         mock_rag.return_value = {
