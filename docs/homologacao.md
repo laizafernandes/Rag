@@ -47,15 +47,27 @@ Execute as migrações na ordem estrita:
 
 Como os documentos ingeridos antes desta migração possuem a coluna `embedding` nula (`IS NULL`), é necessário executar a rotina de backfill para gerar os embeddings reais na tabela `trechos`:
 
+- [ ] **Contagem e Recalculo Prévio**:
+  - Contar os trechos reais após a ingestão e recalcular a projeção de custo antes de disparar o backfill completo:
+    ```sql
+    SELECT 
+        count(*) AS total_trechos,
+        count(*) FILTER (WHERE embedding IS NULL) AS trechos_sem_embedding,
+        pg_size_pretty(pg_total_relation_size('public.trechos')) AS tamanho_tabela
+    FROM public.trechos;
+    ```
 - [ ] Executar script de migração/backfill em lote com paginação (`WHERE embedding IS NULL`).
 - **Estimativa de Custo com OpenAI `text-embedding-3-small`**:
   - Preço oficial de referência: **\$0,02 por 1.000.000 de tokens**.
-  - **Volume atual de homologação (~15.000 trechos)**:
-    - Média estimada de 450 tokens por trecho = 6.750.000 tokens.
-    - **Custo total estimado: ~\$0,14 USD** (menos de R\$ 1,00).
-  - **Acervo histórico integral após triagem e deduplicação (~100 milhões de tokens)**:
+  - **Volume Inicial do Piloto (~15.000 trechos)**:
+    - *Origem do número*: Projeção baseada nos projetos iniciais piloto da plataforma (conjunto de ~300 a 500 documentos corporativos com média de 30 a 50 slides/páginas por documento, gerando cerca de 15.000 chunks estruturados na tabela `trechos`).
+    - Média estimada de 450 tokens por trecho = ~6.750.000 tokens.
+    - **Custo total estimado do piloto: ~\$0,14 USD** (menos de R\$ 1,00).
+  - **Acervo Histórico Integral (~133 GB $\rightarrow$ 100M tokens)**:
+    - *Premissa a ser validada após a Etapa 5 (Triagem de Acervo)*: Conforme a diretriz estratégica da liderança, a triagem do acervo bruto de 133 GB (deduplicação de versões v1/v2/final, exclusão de cópias e catalogação de bases tabulares pesadas em fichas de metadados) deve reduzir o volume para 10.000–15.000 documentos e aproximadamente 100 milhões de tokens úteis.
+    - **Esta premissa deve ser obrigatoriamente validada e auditada ao término da Etapa 5**, antes da indexação definitiva.
     - 100.000.000 tokens $\times$ \$0,02 / 1M tokens.
-    - **Custo total estimado: ~\$2,00 USD** (~R\$ 11,50).
+    - **Custo total estimado do acervo total: ~\$2,00 USD** (~R\$ 11,50).
   - *Conclusão*: O custo financeiro de gerar embeddings vetoriais reais para todo o acervo da consultoria é insignificante comparado aos ganhos de precisão e recuperação.
 
 ---
