@@ -29,7 +29,7 @@ export default function PwaManager() {
   // Estado de Instalação do App
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showInstructionModal, setShowInstructionModal] = useState(false);
-  const [instructionType, setInstructionType] = useState<"ios_safari" | "macos_safari">("ios_safari");
+  const [instructionType, setInstructionType] = useState<"ios_safari" | "macos_safari" | "chromium_manual">("ios_safari");
   const [isInstalled, setIsInstalled] = useState(false);
 
   // 1. Registro e Monitoramento do Service Worker & Standalone Mode
@@ -69,6 +69,8 @@ export default function PwaManager() {
       navigator.serviceWorker
         .register("/sw.js")
         .then((registration) => {
+          registration.update().catch(() => {});
+
           if (registration.waiting) {
             setWaitingWorker(registration.waiting);
             setShowUpdateToast(true);
@@ -176,11 +178,16 @@ export default function PwaManager() {
               new CustomEvent("katalisis:app-installed-status", { detail: { installed: true } })
             );
           }
+          return; // Concluído com sucesso via prompt nativo
         } catch (err) {
-          console.warn("Erro ao invocar prompt nativo:", err);
+          console.warn("Prompt nativo já invocado ou indisponível:", err);
+          // Fallback gracioso para orientação de instalação na barra de ferramentas
         }
-        return; // Nenhum modal de instruções é aberto no Chrome/Edge
       }
+
+      // Fallback quando o prompt nativo ainda não disparou ou não está acessível programaticamente
+      setInstructionType("chromium_manual");
+      setShowInstructionModal(true);
     };
 
     window.addEventListener("katalisis:request-install", handleTriggerInstall);
@@ -341,7 +348,7 @@ export default function PwaManager() {
                     <span className="font-semibold text-brand-navy">Adicionar à Tela de Início</span>.
                   </p>
                 </div>
-              ) : (
+              ) : instructionType === "macos_safari" ? (
                 <div className="flex items-center gap-3 p-3 bg-[#FAF9F7] rounded-xl border border-border text-xs text-text-secondary leading-relaxed">
                   <div className="w-8 h-8 rounded-lg bg-surface flex items-center justify-center text-brand-red border border-border flex-shrink-0 shadow-sm">
                     <Download className="w-4 h-4" />
@@ -349,6 +356,15 @@ export default function PwaManager() {
                   <p className="m-0 text-text-primary">
                     No menu do Safari, clique em <span className="font-semibold text-brand-navy">Arquivo</span>{" "}
                     &rarr; <span className="font-semibold text-brand-navy">Adicionar ao Dock</span>.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3 p-3 bg-[#FAF9F7] rounded-xl border border-border text-xs text-text-secondary leading-relaxed">
+                  <div className="w-8 h-8 rounded-lg bg-surface flex items-center justify-center text-brand-red border border-border flex-shrink-0 shadow-sm">
+                    <Download className="w-4 h-4" />
+                  </div>
+                  <p className="m-0 text-text-primary">
+                    Clique no ícone de instalação <span className="font-semibold text-brand-navy">(⊕)</span> na barra de endereços no topo ou em <span className="font-semibold text-brand-navy">Menu (⋮) &rarr; Instalar</span>.
                   </p>
                 </div>
               )}
