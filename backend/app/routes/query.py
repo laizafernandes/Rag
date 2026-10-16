@@ -8,13 +8,19 @@ from backend.app.config import settings
 from backend.app.routes.documents import verify_project_ownership
 from worker.app.rag_engine import LightRAGEngine
 
+from backend.app.services.hybrid_search import HybridSearchService
+from backend.app.services.synthesizer import ExecutiveSynthesizer
+
 router = APIRouter(prefix="/projects/{project_id}/query", tags=["Consulta RAG"])
 rag_engine = LightRAGEngine()
+hybrid_search_service = HybridSearchService()
+synthesizer = ExecutiveSynthesizer(entity_types=rag_engine.entity_types)
 
 class QueryRequest(BaseModel):
     query: str = Field(..., min_length=2, description="Pergunta a ser respondida pela base do projeto")
     mode: str = Field(default="mix", description="Modo de consulta LightRAG: mix | global | local | hybrid")
     stream: bool = Field(default=False, description="Habilitar streaming de resposta")
+    rerank: Optional[bool] = Field(default=None, description="Habilitar ou desabilitar explicitamente o reranker")
 
 class QuerySource(BaseModel):
     documento: str
@@ -35,8 +41,9 @@ async def query_project(
     current_user: Dict[str, Any] = Depends(get_current_user)
 ):
     """
-    Executa consulta com o LightRAG em modo 'mix' no workspace isolado do projeto.
-    Retorna resposta enriquecida e fontes reais (documento, trecho e entidades da ontologia).
+    Executa consulta RAG combinando Busca Híbrida (Postgres FTS + Vetorial via RRF),
+    camada opcional de Reranking e Grafo de Conhecimento LightRAG no workspace isolado.
+    Gera síntese executiva analítica no padrão Katalisis com fontes auditáveis.
     """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
@@ -55,7 +62,36 @@ async def query_project(
             fontes=[]
         )
 
-    # Executa consulta no motor LightRAG isolado
+    # 1. Executa busca híbrida (FTS + Vetor com RRF e Reranking) sobre a tabela trechos
+    hybrid_results = await hybrid_search_service.hybrid_search(
+        project_id=str(project_id),
+        query=req.query,
+        enable_reranker=req.rerank
+    )
+
+    if hybrid_results:
+        synth_res = await synthesizer.synthesize(
+            query=req.query,
+            project_id=str(project_id),
+            candidates=hybrid_results
+        )
+        fontes = [
+            QuerySource(
+                documento=f["documento"],
+                trecho=f["trecho"],
+                tipo=f["tipo"],
+                entidades=f["entidades"]
+            )
+            for f in synth_res.fontes
+        ]
+        return QueryResponse(
+            resposta=synth_res.resposta,
+            projeto_id=str(project_id),
+            modo=req.mode,
+            fontes=fontes
+        )
+
+    # 2. Se a busca híbrida não retornar trechos, executa consulta no motor LightRAG isolado
     rag_result = await rag_engine.query_with_sources(
         str(project_id),
         req.query,
@@ -74,7 +110,7 @@ async def query_project(
         ))
 
     # Se a consulta não retornou fontes específicas mas há documentos prontos, associa o primeiro
-    if not fontes and prontos:
+    if not fontes and prontos and "não foram encontradas" not in rag_result.get("resposta", "").lower():
         fontes.append(QuerySource(
             documento=prontos[0]["nome"],
             trecho=f"Consulta contextualizada aos registros do projeto no modo {req.mode}.",
