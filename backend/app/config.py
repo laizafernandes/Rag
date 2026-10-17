@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlhdCI6MTYwMDAwMDAwMH0.placeholder"
     SUPABASE_SERVICE_ROLE_KEY: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaWF0IjoxNjAwMDAwMDAwfQ.placeholder"
     STORAGE_BUCKET_NAME: str = "documentos"
+    DECKS_STORAGE_BUCKET_NAME: str = "apresentacoes"
 
     # PostgreSQL (Direct connection for LightRAG storages)
     POSTGRES_DATABASE_URL: Optional[str] = None

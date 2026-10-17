@@ -402,6 +402,52 @@ class MockQueryBuilder:
         return mock_res
 
 
+class MockStorageBucket:
+    def __init__(self, name: str):
+        self.name = name
+        self.files: Dict[str, bytes] = {}
+
+    def upload(self, path: str, file: bytes, file_options: Optional[Dict[str, Any]] = None):
+        self.files[path] = file if isinstance(file, bytes) else bytes(file)
+        return {"Key": path}
+
+    def download(self, path: str) -> bytes:
+        if path in self.files:
+            return self.files[path]
+        raise Exception(f"Object not found in storage: {path}")
+
+    def list(self, path: Optional[str] = None):
+        res = []
+        prefix = f"{path}/" if path else ""
+        for k in self.files:
+            if not prefix or k.startswith(prefix):
+                name = k[len(prefix):] if prefix else k
+                if "/" not in name:
+                    res.append({"name": name})
+        return res
+
+    def remove(self, paths: List[str]):
+        for p in paths:
+            self.files.pop(p, None)
+        return [{"name": p} for p in paths]
+
+
+class MockStorageClient:
+    def __init__(self):
+        self.buckets: Dict[str, MockStorageBucket] = {
+            "documentos": MockStorageBucket("documentos"),
+            "apresentacoes": MockStorageBucket("apresentacoes"),
+        }
+
+    def from_(self, name: str) -> MockStorageBucket:
+        if name not in self.buckets:
+            self.buckets[name] = MockStorageBucket(name)
+        return self.buckets[name]
+
+    def list_buckets(self):
+        return [MagicMock(name=b) for b in self.buckets]
+
+
 class MockDatabase:
     def __init__(self):
         self.tables: Dict[str, List[Dict[str, Any]]] = {
@@ -414,6 +460,7 @@ class MockDatabase:
             "acervo_documentos": [],
             "auditoria": [],
         }
+        self.storage = MockStorageClient()
 
     def table(self, name: str):
         if name not in self.tables:
@@ -723,11 +770,14 @@ def test_missing_file_handling_observable_error():
         assert gen_res.status_code == 200
         deck_id = gen_res.json()["deck_id"]
 
-        # Deletar arquivo físico para simular perda de arquivo no disco
+        # Deletar arquivo físico e do storage para simular perda total de arquivo
         db_deck = db.tables["decks"][0]
         file_path = db_deck["caminho_arquivo"]
         if os.path.exists(file_path):
             os.remove(file_path)
+        storage_path = db_deck.get("caminho_storage")
+        if storage_path:
+            db.storage.from_("apresentacoes").remove([storage_path])
 
         # Tentar download do arquivo ausente
         dl_res = client.get(f"/projetos/{pid}/decks/{deck_id}/download")

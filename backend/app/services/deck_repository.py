@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import List, Dict, Any, Optional
 from uuid import UUID
 
+from backend.app.config import settings
 from backend.app.schemas.deck import (
     PresentationDeck,
     PresentationType,
@@ -29,7 +30,14 @@ class DeckRepository:
     TABLE_NAME = "decks"
 
     @classmethod
-    def serialize_deck(cls, deck: PresentationDeck, file_path: str) -> Dict[str, Any]:
+    def serialize_deck(
+        cls,
+        deck: PresentationDeck,
+        file_path: str,
+        storage_path: Optional[str] = None,
+        tamanho_bytes: Optional[int] = None,
+        hash_sha256: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """Serializa o modelo PresentationDeck para o esquema relacional do banco."""
         return {
             "id": deck.deck_id,
@@ -40,6 +48,9 @@ class DeckRepository:
             "deck_anterior_id": deck.previous_deck_id,
             "titulo_projeto": deck.project_title,
             "caminho_arquivo": file_path,
+            "caminho_storage": storage_path or deck.caminho_storage,
+            "tamanho_bytes": tamanho_bytes or deck.tamanho_bytes,
+            "hash_sha256": hash_sha256 or deck.hash_sha256,
             "nome_arquivo_download": deck.download_filename,
             "template_usado": deck.template_used,
             "is_template_oficial": deck.is_official_template,
@@ -113,6 +124,9 @@ class DeckRepository:
             reviewed_at=reviewed_at,
             financial_model_summary=metadados.get("financial_model_summary"),
             narrative_plan_summary=metadados.get("narrative_plan_summary"),
+            caminho_storage=record.get("caminho_storage"),
+            tamanho_bytes=record.get("tamanho_bytes"),
+            hash_sha256=record.get("hash_sha256"),
         )
 
     @classmethod
@@ -156,12 +170,27 @@ class DeckRepository:
         return 1
 
     @classmethod
-    def save_deck(cls, supabase: Any, deck: PresentationDeck, file_path: str) -> PresentationDeck:
+    def save_deck(
+        cls,
+        supabase: Any,
+        deck: PresentationDeck,
+        file_path: str,
+        storage_path: Optional[str] = None,
+        tamanho_bytes: Optional[int] = None,
+        hash_sha256: Optional[str] = None,
+    ) -> PresentationDeck:
         """
         Salva o deck no banco de dados com tratamento rigoroso de falhas parciais:
-        se a gravação no banco falhar, o arquivo renderizado é removido para evitar inconsistência.
+        se a gravação no banco falhar, o arquivo renderizado local é removido e
+        qualquer objeto enviado para o Supabase Storage é removido para evitar arquivos órfãos.
         """
-        record = cls.serialize_deck(deck, file_path)
+        record = cls.serialize_deck(
+            deck=deck,
+            file_path=file_path,
+            storage_path=storage_path,
+            tamanho_bytes=tamanho_bytes,
+            hash_sha256=hash_sha256,
+        )
         try:
             insert_res = supabase.table(cls.TABLE_NAME).insert(record).execute()
             if not insert_res.data:
@@ -169,14 +198,70 @@ class DeckRepository:
             logger.info(f"Deck '{deck.deck_id}' persistido com sucesso na tabela '{cls.TABLE_NAME}' (v{deck.version_number}).")
             return deck
         except Exception as e:
-            logger.error(f"Erro ao persistir deck '{deck.deck_id}' no banco. Executando rollback de arquivo: {e}")
+            logger.error(f"Erro ao persistir deck '{deck.deck_id}' no banco. Executando rollback de arquivos e storage: {e}")
+            # 1. Rollback do arquivo local
             if os.path.exists(file_path):
                 try:
                     os.remove(file_path)
                     logger.info(f"Arquivo temporário/inconsistente '{file_path}' removido após falha de banco.")
                 except OSError as cleanup_err:
                     logger.warning(f"Não foi possível remover arquivo órfão '{file_path}': {cleanup_err}")
+
+            # 2. Rollback do objeto no Supabase Storage para evitar órfãos
+            st_path = storage_path or deck.caminho_storage
+            if st_path and hasattr(supabase, "storage"):
+                try:
+                    bucket_name = settings.DECKS_STORAGE_BUCKET_NAME
+                    supabase.storage.from_(bucket_name).remove([st_path])
+                    logger.info(f"Objeto órfão '{st_path}' removido do bucket '{bucket_name}' após falha de banco.")
+                except Exception as st_cleanup_err:
+                    logger.warning(f"Não foi possível remover objeto órfão no storage '{st_path}': {st_cleanup_err}")
+
             raise DeckPersistenceError(f"Falha ao persistir metadados do deck no banco de dados: {str(e)}") from e
+
+    @classmethod
+    def delete_deck(cls, supabase: Any, deck_id: str, project_id: str) -> bool:
+        """
+        Exclui de forma atômica e segura a apresentação:
+        1. Remove o objeto do bucket privado de Storage se existir.
+        2. Remove o arquivo local se existir (para compatibilidade com legados).
+        3. Remove o registro na tabela 'decks' do banco.
+        """
+        target = cls.get_deck_raw(supabase, deck_id, project_id)
+        if not target:
+            return False
+
+        # 1. Remover do Storage se houver caminho_storage
+        storage_path = target.get("caminho_storage")
+        if storage_path and hasattr(supabase, "storage"):
+            try:
+                bucket_name = settings.DECKS_STORAGE_BUCKET_NAME
+                supabase.storage.from_(bucket_name).remove([storage_path])
+                logger.info(f"Objeto de apresentação '{storage_path}' removido do bucket '{bucket_name}'.")
+            except Exception as st_err:
+                logger.warning(f"Erro ao remover objeto '{storage_path}' do bucket '{settings.DECKS_STORAGE_BUCKET_NAME}': {st_err}")
+
+        # 2. Remover arquivo local se existir (respeitando fronteira de diretório)
+        local_path = target.get("caminho_arquivo")
+        if local_path and os.path.exists(local_path):
+            try:
+                real_target = os.path.realpath(local_path)
+                expected_base = os.path.realpath(os.path.join(settings.DECKS_OUTPUT_DIR, str(project_id)))
+                if real_target.startswith(expected_base):
+                    os.remove(real_target)
+                    logger.info(f"Arquivo local legado '{real_target}' removido com sucesso.")
+            except Exception as loc_err:
+                logger.warning(f"Não foi possível remover arquivo local '{local_path}': {loc_err}")
+
+        # 3. Remover registro do banco
+        del_res = (
+            supabase.table(cls.TABLE_NAME)
+            .delete()
+            .eq("id", str(deck_id))
+            .eq("projeto_id", str(project_id))
+            .execute()
+        )
+        return bool(del_res.data)
 
     @classmethod
     def get_deck(cls, supabase: Any, deck_id: str, project_id: str) -> Optional[PresentationDeck]:

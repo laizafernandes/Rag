@@ -1,0 +1,126 @@
+{
+  "Criação de Usuários de Teste no Supabase Auth": {
+    "passed": true,
+    "detail": "IDs: 3c4e8e07-5a41-490a-ae54-0311bcd03875, 37fac20c-dfcd-44b9-9736-fe338d998e62"
+  },
+  "Configuração de Perfis e Papéis (socio e consultor)": {
+    "passed": true,
+    "detail": ""
+  },
+  "Autenticação Real Supabase (Tokens JWT Emitidos)": {
+    "passed": true,
+    "detail": ""
+  },
+  "Criação de Projeto A e Persistência no Supabase": {
+    "passed": true,
+    "detail": "Project ID: ba4fba99-b47b-431e-b20e-bf665ee9be3f"
+  },
+  "Recuperação do Projeto A com Usuário Autorizado": {
+    "passed": true,
+    "detail": ""
+  },
+  "Criação de Projeto B para Isolamento": {
+    "passed": true,
+    "detail": "Project B ID: 5006e159-445a-4b06-ac10-4860b6aca067"
+  },
+  "Isolamento de Projeto: Consulta Não-Autorizada Bloqueada/Mascarada": {
+    "passed": true,
+    "detail": "Status: 403"
+  },
+  "Upload de Apresentacao_Estrategica_v1.pptx para Supabase Storage & Tabela documentos": {
+    "passed": true,
+    "detail": "Doc ID: 7f9daedf-e800-41c3-9642-805dfecb4831"
+  },
+  "Upload de Relatorio_Mercado_Regulatorio.txt para Supabase Storage & Tabela documentos": {
+    "passed": true,
+    "detail": "Doc ID: 55bd767a-2ab2-4b18-a064-20263da4f22d"
+  },
+  "Upload de Modelo_Financeiro_Premissas.xlsx para Supabase Storage & Tabela documentos": {
+    "passed": true,
+    "detail": "Doc ID: 4bf79763-7cd7-4b6b-8fa0-bbe11275137a"
+  },
+  "Upload de Documento Sigiloso no Projeto B": {
+    "passed": true,
+    "detail": "Doc B ID: a363a05d-bcb1-43dd-89ab-0d992ade759e"
+  },
+  "Processamento do Worker: Status 'pronto' em todos os documentos": {
+    "passed": true,
+    "detail": ""
+  },
+  "Persistência Estruturada na Tabela 'trechos' (6 chunks)": {
+    "passed": true,
+    "detail": ""
+  },
+  "Embeddings Vetoriais (1536 dimensões) Gerados e Persistidos": {
+    "passed": true,
+    "detail": ""
+  },
+  "Coluna 'busca' (tsvector Full-Text Search) Sincronizada": {
+    "passed": true,
+    "detail": ""
+  },
+  "Upload e Ingestão da v2 Homologada do Documento": {
+    "passed": true,
+    "detail": "Doc v2 ID: a0f7597c-bf78-4550-abef-f6ad3ae5f043"
+  },
+  "Busca 1: Número financeiro específico (WACC / TIR)": {
+    "passed": true,
+    "detail": "Fontes: 7"
+  },
+  "Busca 2: Conteúdo de slide PPTX (Capex)": {
+    "passed": true,
+    "detail": ""
+  },
+  "Busca 3: Recuperação de Notas do Apresentador": {
+    "passed": true,
+    "detail": ""
+  },
+  "Busca 4: Identificador técnico exato (Resolução ANP 886/2022)": {
+    "passed": true,
+    "detail": ""
+  },
+  "Busca 5: Pergunta sem resposta (Tratamento sem alucinação)": {
+    "passed": true,
+    "detail": ""
+  },
+  "Busca 6: Distinção e prevalência de versões (v1 vs v2)": {
+    "passed": true,
+    "detail": ""
+  },
+  "Isolamento entre Projetos: Consulta Cruzada Blindada": {
+    "passed": true,
+    "detail": ""
+  },
+  "Proteção IDOR em Documentos de Outro Projeto": {
+    "passed": true,
+    "detail": "Status: 404"
+  },
+  "Geração de Apresentação PPTX Executiva": {
+    "passed": true,
+    "detail": "Deck ID: ee4a3e70-6151-44b4-b8f0-d620243be0e6, Slides: 5"
+  },
+  "Persistência do Deck na Tabela 'decks' do Supabase": {
+    "passed": true,
+    "detail": ""
+  },
+  "Validação Física do PPTX Baixado (Títulos, Layout e Conteúdo)": {
+    "passed": true,
+    "detail": "Slides: 5"
+  },
+  "Histórico e Linhagem de Versões Persistido no Banco": {
+    "passed": true,
+    "detail": ""
+  },
+  "Geração Incremental de Nova Versão (v2 com base_deck_id)": {
+    "passed": true,
+    "detail": "v2 ID: 1e0a4dd7-d5e6-4026-82d4-da62fc3d5ec7"
+  },
+  "Exclusão e Governança: Limpeza em documentos, trechos e Storage": {
+    "passed": true,
+    "detail": ""
+  },
+  "Limpeza Segura dos Dados Sintéticos e Usuários de Teste": {
+    "passed": true,
+    "detail": ""
+  }
+}

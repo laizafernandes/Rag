@@ -1,11 +1,14 @@
 import os
+import io
 import json
+import hashlib
 import logging
 from uuid import UUID
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+from pptx import Presentation
 
 from backend.app.auth import get_current_user
 from backend.app.database import get_supabase_admin
@@ -32,6 +35,32 @@ router = APIRouter(tags=["Apresentações Executivas"])
 # Instâncias dos serviços
 orchestrator = PresentationOrchestrator()
 renderer = PPTXDeckRenderer()
+
+
+def _deck_to_response(deck: PresentationDeck, project_id: str) -> DeckGenerationResponse:
+    """Converte PresentationDeck para DeckGenerationResponse com todos os metadados de governança e cloud storage."""
+    return DeckGenerationResponse(
+        deck_id=deck.deck_id,
+        project_id=project_id,
+        presentation_type=deck.presentation_type,
+        status="concluido",
+        total_slides=len(deck.slides),
+        download_url=f"/projetos/{project_id}/decks/{deck.deck_id}/download",
+        is_official_template=deck.is_official_template,
+        template_filename=deck.template_used,
+        warnings=deck.warnings,
+        slides_preview=deck.slides,
+        version_number=deck.version_number,
+        week_number=deck.week_number,
+        previous_deck_id=deck.previous_deck_id,
+        review_status=deck.review_status,
+        change_summary=deck.change_summary,
+        financial_model_summary=deck.financial_model_summary,
+        narrative_plan_summary=deck.narrative_plan_summary,
+        caminho_storage=deck.caminho_storage,
+        tamanho_bytes=deck.tamanho_bytes,
+        hash_sha256=deck.hash_sha256,
+    )
 
 
 def check_project_access(supabase, project_id: str, user_id: str):
@@ -187,9 +216,91 @@ async def generate_deck(
             detail=f"Falha ao gerar o arquivo PowerPoint (.pptx): {str(render_err)}"
         )
 
-    # 8. Persistir no banco de dados de forma durável (com rollback automático do arquivo se falhar)
+    # 8. Ler bytes e validar integridade do PPTX com python-pptx antes de salvar
     try:
-        DeckRepository.save_deck(supabase, deck, file_path)
+        with open(file_path, "rb") as f:
+            pptx_bytes = f.read()
+
+        # Validação estrita: arquivo precisa abrir e conter slides
+        prs = Presentation(io.BytesIO(pptx_bytes))
+        if len(prs.slides) == 0:
+            raise ValueError("O arquivo PPTX gerado está vazio (0 slides).")
+
+        tamanho_bytes = len(pptx_bytes)
+        hash_sha256 = hashlib.sha256(pptx_bytes).hexdigest()
+    except Exception as integrity_err:
+        logger.error(f"Falha de integridade no PPTX gerado '{deck.deck_id}': {integrity_err}")
+        if os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except Exception:
+                pass
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Falha na validação de integridade do arquivo PPTX: {str(integrity_err)}"
+        )
+
+    # 9. Upload determinístico para o bucket privado Supabase Storage
+    storage_path = f"{str_pid}/{deck.deck_id}.pptx"
+    bucket_name = settings.DECKS_STORAGE_BUCKET_NAME
+    try:
+        supabase.storage.from_(bucket_name).upload(
+            path=storage_path,
+            file=pptx_bytes,
+            file_options={
+                "content-type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                "upsert": "true"
+            }
+        )
+    except Exception as upload_err:
+        logger.error(f"Falha no upload para o Storage '{bucket_name}' do deck '{deck.deck_id}': {upload_err}")
+        if os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except Exception:
+                pass
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Falha ao persistir apresentação no Supabase Storage: {str(upload_err)}"
+        )
+
+    # 10. Validação explícita de persistência do objeto no Storage antes de concluir
+    try:
+        files = supabase.storage.from_(bucket_name).list(path=str_pid)
+        file_names = [f.get("name") for f in files] if files else []
+        if f"{deck.deck_id}.pptx" not in file_names:
+            raise Exception("Objeto não encontrado na listagem do Storage após confirmação de upload.")
+    except Exception as verify_err:
+        logger.error(f"Falha ao verificar persistência no Storage '{storage_path}': {verify_err}")
+        try:
+            supabase.storage.from_(bucket_name).remove([storage_path])
+        except Exception:
+            pass
+        if os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except Exception:
+                pass
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Falha ao validar persistência do objeto no Storage: {str(verify_err)}"
+        )
+
+    # 11. Atualizar atributos de storage e integridade no modelo
+    deck.caminho_storage = storage_path
+    deck.tamanho_bytes = tamanho_bytes
+    deck.hash_sha256 = hash_sha256
+
+    # 12. Persistir no banco de dados de forma durável (com rollback automático do storage em falha)
+    try:
+        DeckRepository.save_deck(
+            supabase=supabase,
+            deck=deck,
+            file_path=file_path,
+            storage_path=storage_path,
+            tamanho_bytes=tamanho_bytes,
+            hash_sha256=hash_sha256
+        )
     except DeckPersistenceError as e:
         logger.error(f"Erro na persistência do deck '{deck.deck_id}': {e}")
         raise HTTPException(
@@ -197,27 +308,7 @@ async def generate_deck(
             detail=f"Falha ao persistir metadados da apresentação no banco: {str(e)}"
         )
 
-    download_url = f"/projetos/{str_pid}/decks/{deck.deck_id}/download"
-
-    return DeckGenerationResponse(
-        deck_id=deck.deck_id,
-        project_id=str_pid,
-        presentation_type=deck.presentation_type,
-        status="concluido",
-        total_slides=len(deck.slides),
-        download_url=download_url,
-        is_official_template=deck.is_official_template,
-        template_filename=deck.template_used,
-        warnings=deck.warnings,
-        slides_preview=deck.slides,
-        version_number=deck.version_number,
-        week_number=deck.week_number,
-        previous_deck_id=deck.previous_deck_id,
-        review_status=deck.review_status,
-        change_summary=deck.change_summary,
-        financial_model_summary=deck.financial_model_summary,
-        narrative_plan_summary=deck.narrative_plan_summary,
-    )
+    return _deck_to_response(deck, str_pid)
 
 
 @router.get("/projetos/{project_id}/decks/{deck_id}", response_model=DeckGenerationResponse)
@@ -236,25 +327,7 @@ async def get_deck_detail(
     if not deck:
         raise HTTPException(status_code=404, detail="Apresentação não encontrada neste projeto.")
 
-    return DeckGenerationResponse(
-        deck_id=deck.deck_id,
-        project_id=str_pid,
-        presentation_type=deck.presentation_type,
-        status="concluido",
-        total_slides=len(deck.slides),
-        download_url=f"/projetos/{str_pid}/decks/{deck.deck_id}/download",
-        is_official_template=deck.is_official_template,
-        template_filename=deck.template_used,
-        warnings=deck.warnings,
-        slides_preview=deck.slides,
-        version_number=deck.version_number,
-        week_number=deck.week_number,
-        previous_deck_id=deck.previous_deck_id,
-        review_status=deck.review_status,
-        change_summary=deck.change_summary,
-        financial_model_summary=deck.financial_model_summary,
-        narrative_plan_summary=deck.narrative_plan_summary,
-    )
+    return _deck_to_response(deck, str_pid)
 
 
 @router.patch("/projetos/{project_id}/decks/{deck_id}/status", response_model=DeckGenerationResponse)
@@ -285,25 +358,7 @@ async def update_deck_review_status(
     if not deck:
         raise HTTPException(status_code=404, detail="Apresentação não encontrada neste projeto.")
 
-    return DeckGenerationResponse(
-        deck_id=deck.deck_id,
-        project_id=str_pid,
-        presentation_type=deck.presentation_type,
-        status="concluido",
-        total_slides=len(deck.slides),
-        download_url=f"/projetos/{str_pid}/decks/{deck.deck_id}/download",
-        is_official_template=deck.is_official_template,
-        template_filename=deck.template_used,
-        warnings=deck.warnings,
-        slides_preview=deck.slides,
-        version_number=deck.version_number,
-        week_number=deck.week_number,
-        previous_deck_id=deck.previous_deck_id,
-        review_status=deck.review_status,
-        change_summary=deck.change_summary,
-        financial_model_summary=deck.financial_model_summary,
-        narrative_plan_summary=deck.narrative_plan_summary,
-    )
+    return _deck_to_response(deck, str_pid)
 
 
 @router.get("/projetos/{project_id}/decks/{deck_id}/historico", response_model=List[DeckVersionHistoryItem])
@@ -336,52 +391,112 @@ async def download_deck(
 ):
     """
     Download seguro do arquivo PowerPoint (.pptx) gerado.
-    Valida permissões no banco, garante integridade do arquivo em disco e protege contra Path Traversal.
+    Prioriza o download a partir do Supabase Storage privado com validação estrita de integridade
+    (SHA-256 e python-pptx). Oferece fallback transparente para decks legados gravados em disco local.
+    Protege contra Path Traversal e vazamento de apresentações entre projetos.
     """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
     str_pid = str(project_id)
 
-    # 1. Validação de autorização no projeto
+    # 1. Validação estrita de autorização no projeto
     check_project_access(supabase, str_pid, user_id)
 
     # 2. Localizar registro do deck no banco
     deck_raw = DeckRepository.get_deck_raw(supabase, deck_id, str_pid)
     if not deck_raw:
+        # Checar se existe em outro projeto para evitar vazamento ou responder com 403 seguro
+        other_check = supabase.table(DeckRepository.TABLE_NAME).select("projeto_id").eq("id", deck_id).execute()
+        if other_check.data and str(other_check.data[0]["projeto_id"]) != str_pid:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Acesso não autorizado: apresentação pertence a outro projeto."
+            )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Registro da apresentação não encontrado no banco de dados para este projeto."
+            detail="Apresentação não encontrada no banco de dados para este projeto."
         )
 
-    file_path = deck_raw.get("caminho_arquivo")
     download_filename = deck_raw.get("nome_arquivo_download") or f"Katalisis_Apresentacao_{deck_id[:8]}.pptx"
+    storage_path = deck_raw.get("caminho_storage")
+    file_bytes: Optional[bytes] = None
 
-    if not file_path:
-        file_path = os.path.join(settings.DECKS_OUTPUT_DIR, str_pid, f"{deck_id}.pptx")
+    # 3. Tentar obter do Supabase Storage privado
+    if storage_path:
+        bucket_name = settings.DECKS_STORAGE_BUCKET_NAME
+        try:
+            download_res = supabase.storage.from_(bucket_name).download(storage_path)
+            if isinstance(download_res, bytes):
+                file_bytes = download_res
+            elif hasattr(download_res, "read"):
+                file_bytes = download_res.read()
+            elif isinstance(download_res, (bytearray, memoryview)):
+                file_bytes = bytes(download_res)
+        except Exception as st_down_err:
+            logger.warning(f"Falha ao baixar '{storage_path}' do bucket '{bucket_name}': {st_down_err}")
+            file_bytes = None
 
-    # 3. Proteção contra Path Traversal: garantir que o arquivo reside no diretório do projeto
-    real_target = os.path.realpath(file_path)
-    expected_base = os.path.realpath(os.path.join(settings.DECKS_OUTPUT_DIR, str_pid))
+    # 4. Fallback para disco local (para compatibilidade com apresentações legadas)
+    if not file_bytes:
+        file_path = deck_raw.get("caminho_arquivo")
+        if not file_path:
+            file_path = os.path.join(settings.DECKS_OUTPUT_DIR, str_pid, f"{deck_id}.pptx")
 
-    if not real_target.startswith(expected_base):
-        logger.warning(f"Tentativa de Path Traversal bloqueada: {real_target} fora de {expected_base}")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Caminho de arquivo inválido ou tentativa de travessia não autorizada."
-        )
+        real_target = os.path.realpath(file_path)
+        expected_base = os.path.realpath(os.path.join(settings.DECKS_OUTPUT_DIR, str_pid))
 
-    # 4. Tratamento observável e controlado de arquivo ausente
-    if not os.path.exists(real_target):
-        logger.error(f"Arquivo físico de apresentação ausente no disco: {real_target}")
+        if not real_target.startswith(expected_base):
+            logger.warning(f"Tentativa de Path Traversal bloqueada: {real_target} fora de {expected_base}")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Caminho de arquivo inválido ou tentativa de travessia não autorizada."
+            )
+
+        if os.path.exists(real_target):
+            try:
+                with open(real_target, "rb") as f:
+                    file_bytes = f.read()
+            except Exception as read_err:
+                logger.error(f"Erro ao ler arquivo local '{real_target}': {read_err}")
+                file_bytes = None
+
+    # 5. Se o arquivo não foi encontrado nem no Storage nem no disco local
+    if not file_bytes:
+        logger.error(f"Arquivo físico de apresentação ausente no Storage e no disco local: {deck_id}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Arquivo da apresentação não encontrado no servidor de armazenamento."
         )
 
-    return FileResponse(
-        path=real_target,
+    # 6. Validação de integridade do PPTX (python-pptx e checksum SHA-256)
+    try:
+        prs = Presentation(io.BytesIO(file_bytes))
+        if len(prs.slides) == 0:
+            raise ValueError("O arquivo baixado não contém slides válidos.")
+    except Exception as pptx_err:
+        logger.error(f"Arquivo corrompido detectado ao preparar download do deck '{deck_id}': {pptx_err}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Arquivo da apresentação corrompido no armazenamento: {str(pptx_err)}"
+        )
+
+    calculated_hash = hashlib.sha256(file_bytes).hexdigest()
+    expected_hash = deck_raw.get("hash_sha256")
+    if expected_hash and calculated_hash != expected_hash:
+        logger.error(f"Incompatibilidade de hash SHA-256 no deck '{deck_id}': esperado={expected_hash}, obtido={calculated_hash}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Falha na verificação de integridade: o hash SHA-256 do arquivo difere do registrado."
+        )
+
+    return Response(
+        content=file_bytes,
         media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        filename=download_filename
+        headers={
+            "Content-Disposition": f'attachment; filename="{download_filename}"',
+            "Content-Length": str(len(file_bytes)),
+            "X-Deck-SHA256": calculated_hash,
+        }
     )
 
 
@@ -397,25 +512,94 @@ async def list_project_decks(
     check_project_access(supabase, str_pid, user_id)
 
     decks = DeckRepository.list_project_decks(supabase, str_pid)
-    results: List[DeckGenerationResponse] = []
-    for deck in decks:
-        results.append(DeckGenerationResponse(
-            deck_id=deck.deck_id,
-            project_id=str_pid,
-            presentation_type=deck.presentation_type,
-            status="concluido",
-            total_slides=len(deck.slides),
-            download_url=f"/projetos/{str_pid}/decks/{deck.deck_id}/download",
-            is_official_template=deck.is_official_template,
-            template_filename=deck.template_used,
-            warnings=deck.warnings,
-            slides_preview=deck.slides,
-            version_number=deck.version_number,
-            week_number=deck.week_number,
-            previous_deck_id=deck.previous_deck_id,
-            review_status=deck.review_status,
-            change_summary=deck.change_summary,
-            financial_model_summary=deck.financial_model_summary,
-            narrative_plan_summary=deck.narrative_plan_summary,
-        ))
-    return results
+    return [_deck_to_response(deck, str_pid) for deck in decks]
+
+
+@router.delete("/projetos/{project_id}/decks/{deck_id}")
+async def delete_deck(
+    project_id: UUID,
+    deck_id: str,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """
+    Exclui de forma atômica e segura a apresentação do banco e do Supabase Storage.
+    Garante isolamento hermético entre projetos.
+    """
+    supabase = get_supabase_admin()
+    user_id = current_user["id"]
+    str_pid = str(project_id)
+    check_project_access(supabase, str_pid, user_id)
+
+    # Verificar se pertence a outro projeto
+    other_check = supabase.table(DeckRepository.TABLE_NAME).select("projeto_id").eq("id", deck_id).execute()
+    if other_check.data and str(other_check.data[0]["projeto_id"]) != str_pid:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso não autorizado: apresentação pertence a outro projeto."
+        )
+
+    deleted = DeckRepository.delete_deck(supabase, deck_id, str_pid)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Apresentação não encontrada para exclusão neste projeto.")
+
+    return {
+        "message": "Apresentação e objeto no Storage excluídos com sucesso.",
+        "deck_id": deck_id,
+        "project_id": str_pid
+    }
+
+
+@router.post("/projetos/{project_id}/decks/{deck_id}/migrar-storage", response_model=DeckGenerationResponse)
+async def migrate_legacy_deck_to_storage(
+    project_id: UUID,
+    deck_id: str,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    """
+    Migra um deck legado que possui apenas arquivo local para o bucket privado Supabase Storage,
+    sem apagar o arquivo local existente e registrando hash_sha256 e tamanho_bytes.
+    """
+    supabase = get_supabase_admin()
+    user_id = current_user["id"]
+    str_pid = str(project_id)
+    check_project_access(supabase, str_pid, user_id)
+
+    deck_raw = DeckRepository.get_deck_raw(supabase, deck_id, str_pid)
+    if not deck_raw:
+        raise HTTPException(status_code=404, detail="Apresentação não encontrada neste projeto.")
+
+    if deck_raw.get("caminho_storage"):
+        deck = DeckRepository.get_deck(supabase, deck_id, str_pid)
+        return _deck_to_response(deck, str_pid)
+
+    file_path = deck_raw.get("caminho_arquivo")
+    if not file_path or not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="Arquivo local legado não encontrado para migração.")
+
+    with open(file_path, "rb") as f:
+        pptx_bytes = f.read()
+
+    # Validar integridade
+    Presentation(io.BytesIO(pptx_bytes))
+    tamanho_bytes = len(pptx_bytes)
+    hash_sha256 = hashlib.sha256(pptx_bytes).hexdigest()
+    storage_path = f"{str_pid}/{deck_id}.pptx"
+    bucket_name = settings.DECKS_STORAGE_BUCKET_NAME
+
+    supabase.storage.from_(bucket_name).upload(
+        path=storage_path,
+        file=pptx_bytes,
+        file_options={
+            "content-type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "upsert": "true"
+        }
+    )
+
+    supabase.table(DeckRepository.TABLE_NAME).update({
+        "caminho_storage": storage_path,
+        "tamanho_bytes": tamanho_bytes,
+        "hash_sha256": hash_sha256
+    }).eq("id", deck_id).eq("projeto_id", str_pid).execute()
+
+    updated_deck = DeckRepository.get_deck(supabase, deck_id, str_pid)
+    return _deck_to_response(updated_deck, str_pid)

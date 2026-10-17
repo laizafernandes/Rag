@@ -77,6 +77,11 @@ class PresentationDeck(BaseModel):
     financial_model_summary: Optional[Dict[str, Any]] = Field(default=None, description="Resumo da modelagem financeira e premissas adaptadas")
     narrative_plan_summary: Optional[Dict[str, Any]] = Field(default=None, description="Plano de narrativa adaptativo e objetivos dos slides")
 
+    # Storage na Nuvem e Integridade Criptográfica
+    caminho_storage: Optional[str] = Field(default=None, description="Caminho determinístico do objeto no bucket privado Supabase Storage")
+    tamanho_bytes: Optional[int] = Field(default=None, description="Tamanho exato do arquivo PPTX no storage em bytes")
+    hash_sha256: Optional[str] = Field(default=None, description="Hash SHA-256 de integridade criptográfica do PPTX")
+
 
 class DeckGenerationRequest(BaseModel):
     """Payload para solicitar a geração de uma apresentação."""
@@ -111,6 +116,9 @@ class DeckGenerationResponse(BaseModel):
     change_summary: Optional[str] = None
     financial_model_summary: Optional[Dict[str, Any]] = None
     narrative_plan_summary: Optional[Dict[str, Any]] = None
+    caminho_storage: Optional[str] = None
+    tamanho_bytes: Optional[int] = None
+    hash_sha256: Optional[str] = None
 
 
 class DeckStatusUpdateRequest(BaseModel):
