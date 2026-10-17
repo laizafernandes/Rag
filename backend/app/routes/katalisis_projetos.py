@@ -15,11 +15,18 @@ from backend.app.schemas.katalisis import (
 router = APIRouter(tags=["Projetos Katalisis"])
 
 def check_project_membership(supabase, project_id: str, user_id: str) -> Dict[str, Any]:
-    """Verifica se o usuário é membro do projeto ou possui papel executivo (sócio/admin)."""
-    # Checar se usuário é admin ou sócio
-    perfil = supabase.table("perfis").select("papel").eq("id", user_id).execute()
-    if perfil.data and perfil.data[0].get("papel") in ["admin", "socio"]:
-        return {"papel": perfil.data[0]["papel"], "is_socio": True}
+    """Verifica se o usuário é membro do projeto ou possui papel executivo (sócio/admin) com perfil ativo."""
+    # Checar se usuário possui perfil ativo
+    perfil = supabase.table("perfis").select("papel, ativo").eq("id", user_id).execute()
+    if not perfil.data or perfil.data[0].get("ativo") is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso não autorizado: usuário inativo ou sem perfil cadastrado."
+        )
+
+    papel = perfil.data[0].get("papel")
+    if papel in ["admin", "socio"]:
+        return {"papel": papel, "is_socio": True}
 
     membro = (
         supabase.table("projeto_membros")
@@ -34,6 +41,7 @@ def check_project_membership(supabase, project_id: str, user_id: str) -> Dict[st
             detail="Acesso restrito: você não é membro deste projeto."
         )
     return membro.data[0]
+
 
 @router.get("/painel/resumo")
 async def get_painel_resumo(current_user: Dict[str, Any] = Depends(get_current_user)):

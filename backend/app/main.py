@@ -47,14 +47,14 @@ from backend.app.routes import (
 )
 
 # Rotas legado e utilitários
-app.include_router(projects.router)
-app.include_router(documents.router)
 app.include_router(query.router)
 app.include_router(api_keys.router)
 app.include_router(entities.router)
 
 # Rotas oficiais da Plataforma Katalisis (disponíveis diretamente e via /api/v1)
 for prefix in ["", "/api/v1"]:
+    app.include_router(projects.router, prefix=prefix)
+    app.include_router(documents.router, prefix=prefix)
     app.include_router(katalisis_projetos.router, prefix=prefix)
     app.include_router(oportunidades.router, prefix=prefix)
     app.include_router(encerramento.router, prefix=prefix)

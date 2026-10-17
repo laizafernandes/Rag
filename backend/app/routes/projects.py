@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Dict, Any
 from uuid import UUID
+from datetime import datetime
 from backend.app.auth import get_current_user
 from backend.app.database import get_supabase_admin
 from backend.app.schemas.project import ProjectCreate, ProjectResponse, ProjectListResponse
@@ -62,14 +63,20 @@ async def list_projects(
     formatted = [_format_project_response(p) for p in projetos]
     return ProjectListResponse(projetos=formatted, total=len(formatted))
 
+from backend.app.auth import get_current_user, verify_project_membership
+
 @router.get("/{project_id}", response_model=ProjectResponse)
 async def get_project(
     project_id: UUID,
     current_user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """Retorna detalhes de um projeto específico."""
+    """
+    Retorna detalhes de um projeto específico.
+    Blindado contra IDOR/BOLA: valida formalmente associação à equipe ou cargo executivo.
+    """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
+    proj = verify_project_membership(supabase, str(project_id), user_id)
 
     res = supabase.table("projetos").select("*").eq("id", str(project_id)).execute()
     if not res.data:
@@ -84,14 +91,35 @@ async def delete_project(
     project_id: UUID,
     current_user: Dict[str, Any] = Depends(get_current_user)
 ):
-    """Deleta um projeto e todos os seus recursos."""
+    """Deleta um projeto e todos os seus recursos registrando na trilha de auditoria."""
     supabase = get_supabase_admin()
     user_id = current_user["id"]
+    verify_project_membership(supabase, str(project_id), user_id)
 
-    res = supabase.table("projetos").delete().eq("id", str(project_id)).eq("criado_por", user_id).execute()
+    # Verificar se é o criador ou sócio/admin
+    perfil = supabase.table("perfis").select("papel").eq("id", user_id).execute()
+    is_admin = perfil.data and perfil.data[0].get("papel") in ["admin", "socio"]
+
+    query = supabase.table("projetos").delete().eq("id", str(project_id))
+    if not is_admin:
+        query = query.eq("criado_por", user_id)
+    res = query.execute()
+
     if not res.data:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Projeto não encontrado para exclusão"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Apenas o criador do projeto ou sócios da firma podem excluir o projeto."
         )
+
+    # Trilha de Auditoria
+    try:
+        supabase.table("auditoria").insert({
+            "usuario_id": user_id,
+            "acao": "exclusao_projeto",
+            "alvo": f"projeto_{str(project_id)}",
+            "detalhes": {"projeto_id": str(project_id)}
+        }).execute()
+    except Exception:
+        pass
+
     return None

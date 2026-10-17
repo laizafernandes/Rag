@@ -66,13 +66,22 @@ def _deck_to_response(deck: PresentationDeck, project_id: str) -> DeckGeneration
 def check_project_access(supabase, project_id: str, user_id: str):
     """
     Verifica se o usuário tem permissão para acessar o projeto:
+    - Usuário com perfil ativo no sistema (ativo = true)
     - Sócio ou Administrador da firma
     - Criador do projeto (owner)
     - Membro formal do projeto (projeto_membros)
     """
+    # 0. Checar se o usuário possui perfil ativo
+    perfil = supabase.table("perfis").select("papel, ativo").eq("id", user_id).execute()
+    if not perfil.data or perfil.data[0].get("ativo") is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso não autorizado: usuário inativo ou sem perfil cadastrado."
+        )
+    papel = perfil.data[0].get("papel")
+
     # 1. Checar perfil executivo (admin ou sócio)
-    perfil = supabase.table("perfis").select("papel").eq("id", user_id).execute()
-    if perfil.data and perfil.data[0].get("papel") in ["admin", "socio"]:
+    if papel in ["admin", "socio"]:
         return
 
     # 2. Checar se é o criador do projeto
@@ -93,6 +102,7 @@ def check_project_access(supabase, project_id: str, user_id: str):
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Acesso não autorizado: você não possui permissão neste projeto."
     )
+
 
 
 @router.get("/templates/decks", response_model=List[DeckTemplateInfo])
@@ -308,6 +318,23 @@ async def generate_deck(
             detail=f"Falha ao persistir metadados da apresentação no banco: {str(e)}"
         )
 
+    # 13. Registrar trilha de auditoria para criação de apresentação executiva
+    try:
+        supabase.table("auditoria").insert({
+            "usuario_id": user_id,
+            "acao": "geracao_apresentacao",
+            "alvo": f"deck_{deck.deck_id}",
+            "detalhes": {
+                "projeto_id": str_pid,
+                "deck_id": deck.deck_id,
+                "tipo": request.presentation_type.value,
+                "versao": next_version,
+                "base_deck_id": request.base_deck_id
+            }
+        }).execute()
+    except Exception:
+        pass
+
     return _deck_to_response(deck, str_pid)
 
 
@@ -358,7 +385,24 @@ async def update_deck_review_status(
     if not deck:
         raise HTTPException(status_code=404, detail="Apresentação não encontrada neste projeto.")
 
+    # Trilha de auditoria da governança de decks
+    try:
+        supabase.table("auditoria").insert({
+            "usuario_id": user_id,
+            "acao": "revisao_apresentacao",
+            "alvo": f"deck_{deck_id}",
+            "detalhes": {
+                "projeto_id": str_pid,
+                "deck_id": deck_id,
+                "novo_status": dados.status.value if hasattr(dados.status, "value") else str(dados.status),
+                "parecer": dados.notes
+            }
+        }).execute()
+    except Exception:
+        pass
+
     return _deck_to_response(deck, str_pid)
+
 
 
 @router.get("/projetos/{project_id}/decks/{deck_id}/historico", response_model=List[DeckVersionHistoryItem])
@@ -530,17 +574,47 @@ async def delete_deck(
     str_pid = str(project_id)
     check_project_access(supabase, str_pid, user_id)
 
-    # Verificar se pertence a outro projeto
-    other_check = supabase.table(DeckRepository.TABLE_NAME).select("projeto_id").eq("id", deck_id).execute()
-    if other_check.data and str(other_check.data[0]["projeto_id"]) != str_pid:
+    # Verificar existência, projeto e status de aprovação
+    target_check = supabase.table(DeckRepository.TABLE_NAME).select("projeto_id, status_revisao, versao, titulo_projeto").eq("id", deck_id).execute()
+    if not target_check.data:
+        raise HTTPException(status_code=404, detail="Apresentação não encontrada para exclusão neste projeto.")
+
+    target_deck = target_check.data[0]
+    if str(target_deck["projeto_id"]) != str_pid:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acesso não autorizado: apresentação pertence a outro projeto."
         )
 
+    # Regra de Governança: Apresentações aprovadas são bloqueadas contra exclusão por consultores comuns
+    if target_deck.get("status_revisao") == "aprovado":
+        perfil = supabase.table("perfis").select("papel").eq("id", user_id).execute()
+        if not (perfil.data and perfil.data[0].get("papel") in ["admin", "socio"]):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Apresentações com status 'aprovado' possuem bloqueio de governança e só podem ser excluídas por sócios ou administradores."
+            )
+
     deleted = DeckRepository.delete_deck(supabase, deck_id, str_pid)
     if not deleted:
         raise HTTPException(status_code=404, detail="Apresentação não encontrada para exclusão neste projeto.")
+
+    # Trilha de auditoria
+    try:
+        supabase.table("auditoria").insert({
+            "usuario_id": user_id,
+            "acao": "exclusao_apresentacao",
+            "alvo": f"deck_{deck_id}",
+            "detalhes": {
+                "projeto_id": str_pid,
+                "deck_id": deck_id,
+                "status_revisao": target_deck.get("status_revisao"),
+                "versao": target_deck.get("versao"),
+                "titulo": target_deck.get("titulo_projeto")
+            }
+        }).execute()
+    except Exception:
+        pass
 
     return {
         "message": "Apresentação e objeto no Storage excluídos com sucesso.",

@@ -68,7 +68,7 @@ def verify_project_membership(supabase_client, project_id: str, user_id: str) ->
 
     # 2. Checa status do perfil (ativo = true é pré-requisito obrigatório)
     perfil_res = supabase_client.table("perfis").select("papel, ativo").eq("id", user_id).execute()
-    if not perfil_res.data or not perfil_res.data[0].get("ativo", False):
+    if not perfil_res.data or perfil_res.data[0].get("ativo") is False:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Projeto não encontrado ou acesso não autorizado"

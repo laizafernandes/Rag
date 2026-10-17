@@ -142,14 +142,18 @@ async def publicar_no_acervo(
     }
     supabase.table("acervo_projetos").insert(nova_ficha).execute()
 
-    # 3. Vincular apenas os documentos aprovados ('vai' ou 'anon')
+    # 3. Vincular apenas os documentos aprovados ('vai' ou 'anon') e sincronizar trechos
     decisoes_res = supabase.table("encerramento_decisoes").select("*").eq("projeto_id", str(project_id)).execute()
     aprovados_count = 0
+    aprovados_doc_ids = []
+    nao_aprovados_doc_ids = []
+
     for dec in (decisoes_res.data or []):
         decisao = dec.get("decisao")
+        doc_id = str(dec["documento_id"])
         if decisao in ["vai", "anon"]:
             # Buscar documento original
-            doc = supabase.table("documentos").select("*").eq("id", dec["documento_id"]).execute()
+            doc = supabase.table("documentos").select("*").eq("id", doc_id).execute()
             if doc.data:
                 d = doc.data[0]
                 supabase.table("acervo_documentos").insert({
@@ -158,7 +162,26 @@ async def publicar_no_acervo(
                     "caminho_storage": d["caminho_storage"],
                     "anonimizado": (decisao == "anon")
                 }).execute()
+                # Atualizar zona dos trechos deste documento no Postgres para 'acervo'
+                try:
+                    supabase.table("trechos").update({
+                        "zona": "acervo",
+                        "acervo_id": acervo_id
+                    }).eq("documento_id", doc_id).execute()
+                except Exception:
+                    pass
+                aprovados_doc_ids.append(doc_id)
                 aprovados_count += 1
+        else:
+            # Documentos reprovados ou mantidos privados ('nao') permanecem estritamente zona = 'projeto'
+            nao_aprovados_doc_ids.append(doc_id)
+            try:
+                supabase.table("trechos").update({
+                    "zona": "projeto",
+                    "acervo_id": None
+                }).eq("documento_id", doc_id).execute()
+            except Exception:
+                pass
 
     # 4. Atualizar status do projeto original para 'encerrado'
     supabase.table("projetos").update({"status": "encerrado"}).eq("id", str(project_id)).execute()
@@ -171,6 +194,8 @@ async def publicar_no_acervo(
         "detalhes": {
             "projeto_id": str(project_id),
             "documentos_publicados": aprovados_count,
+            "documentos_aprovados_ids": aprovados_doc_ids,
+            "documentos_retidos_ids": nao_aprovados_doc_ids,
             "cliente_anonimizado": dados.cliente_anonimizado
         }
     }).execute()
@@ -178,7 +203,8 @@ async def publicar_no_acervo(
     return {
         "status": "sucesso",
         "mensagem": f"Projeto encerrado e publicado no acervo com {aprovados_count} documento(s) aprovados.",
-        "acervo_id": acervo_id
+        "acervo_id": acervo_id,
+        "documentos_publicados_count": aprovados_count
     }
 
 
@@ -190,7 +216,8 @@ async def despublicar_do_acervo(
     """
     Retira o projeto e seus documentos do acervo corporativo compartilhado.
     Apenas o líder ou sócio pode despublicar.
-    Remove indexações de acervo_documentos e acervo_projetos, impedindo recuperação futura no RAG corporativo.
+    Remove indexações de acervo_documentos e acervo_projetos,
+    e reverte os trechos em 'trechos' para zona = 'projeto', bloqueando imediatamente o RAG corporativo.
     """
     supabase = get_supabase_admin()
     user_id = current_user["id"]
@@ -207,6 +234,15 @@ async def despublicar_do_acervo(
 
     for ac in acervo_res.data:
         ac_id = ac["id"]
+        # Invalidação imediata no RAG: reverte trechos para zona = 'projeto' e limpa acervo_id
+        try:
+            supabase.table("trechos").update({
+                "zona": "projeto",
+                "acervo_id": None
+            }).eq("acervo_id", ac_id).execute()
+        except Exception:
+            pass
+
         # Remover documentos vinculados
         supabase.table("acervo_documentos").delete().eq("acervo_id", ac_id).execute()
         # Remover ficha do acervo
