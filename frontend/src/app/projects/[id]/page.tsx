@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useState, useCallback, Suspense } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -38,9 +38,13 @@ type TabType = "docs" | "query" | "decks" | "graph" | "mcp" | "encerramento";
 
 export default function ProjectDetailsPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const projectId = params?.id as string;
+  const initialTab = (searchParams?.get("tab") as TabType) || "docs";
 
-  const [activeTab, setActiveTab] = useState<TabType>("docs");
+  const [activeTab, setActiveTab] = useState<TabType>(
+    ["docs", "query", "decks", "graph", "mcp", "encerramento"].includes(initialTab) ? initialTab : "docs"
+  );
   const [project, setProject] = useState<any>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [loadingDocs, setLoadingDocs] = useState(true);

@@ -283,7 +283,14 @@ export async function fetchDeckTemplates() {
 export async function generateDeck(
   projectId: string,
   presentationType: string,
-  options?: { focusAreas?: string[]; customInstructions?: string[] }
+  options?: {
+    baseDeckId?: string;
+    weekNumber?: number;
+    focusAreas?: string[];
+    customInstructions?: string;
+    targetAudience?: string;
+    financialModelMode?: string;
+  }
 ) {
   const headers = await getAuthHeaders();
   const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks/gerar`, {
@@ -291,8 +298,12 @@ export async function generateDeck(
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({
       presentation_type: presentationType,
+      base_deck_id: options?.baseDeckId,
+      week_number: options?.weekNumber,
       focus_areas: options?.focusAreas,
       custom_instructions: options?.customInstructions,
+      target_audience: options?.targetAudience,
+      financial_model_mode: options?.financialModelMode || "auto",
     }),
   });
   if (!res.ok) {
@@ -307,12 +318,90 @@ export async function fetchProjectDecks(projectId: string) {
   const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks`, {
     headers: { ...headers, "Content-Type": "application/json" },
   });
-  if (!res.ok) throw new Error("Falha ao listar apresentações do projeto");
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao listar apresentações do projeto" }));
+    throw new Error(err.detail || "Falha ao listar apresentações do projeto");
+  }
+  return res.json();
+}
+
+export async function fetchDeckDetail(projectId: string, deckId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks/${deckId}`, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao carregar apresentação" }));
+    throw new Error(err.detail || "Falha ao carregar apresentação");
+  }
   return res.json();
 }
 
 export function getDeckDownloadUrl(projectId: string, deckId: string): string {
   return `${API_BASE_URL}/projetos/${projectId}/decks/${deckId}/download`;
+}
+
+export async function downloadDeckFile(
+  projectId: string,
+  deckId: string,
+  defaultFilename: string = `Katalisis_Apresentacao_${deckId.slice(0, 8)}.pptx`
+): Promise<void> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks/${deckId}/download`, {
+    method: "GET",
+    headers,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha no download da apresentação" }));
+    throw new Error(err.detail || `Erro ${res.status} ao baixar apresentação.`);
+  }
+
+  // Extrair nome de arquivo do header Content-Disposition se fornecido pelo backend
+  let filename = defaultFilename;
+  const disposition = res.headers.get("Content-Disposition");
+  if (disposition && disposition.includes("filename=")) {
+    const match = disposition.match(/filename=["']?([^"';]+)["']?/);
+    if (match && match[1]) {
+      filename = match[1];
+    }
+  }
+
+  const blob = await res.blob();
+  const blobUrl = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  window.URL.revokeObjectURL(blobUrl);
+  document.body.removeChild(a);
+}
+
+export async function deleteDeck(projectId: string, deckId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks/${deckId}`, {
+    method: "DELETE",
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao excluir apresentação" }));
+    throw new Error(err.detail || "Falha ao excluir apresentação");
+  }
+  return res.json();
+}
+
+export async function migrateLegacyDeck(projectId: string, deckId: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/projetos/${projectId}/decks/${deckId}/migrar-storage`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao migrar apresentação para o Storage" }));
+    throw new Error(err.detail || "Falha ao migrar apresentação para o Storage");
+  }
+  return res.json();
 }
 
 export async function updateDeckStatus(
