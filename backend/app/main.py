@@ -44,7 +44,9 @@ from backend.app.routes import (
     acervo,
     estudio,
     decks,
+    admin_audit,
 )
+from fastapi.responses import JSONResponse
 
 # Rotas legado e utilitários
 app.include_router(query.router)
@@ -61,6 +63,7 @@ for prefix in ["", "/api/v1"]:
     app.include_router(acervo.router, prefix=prefix)
     app.include_router(estudio.router, prefix=prefix)
     app.include_router(decks.router, prefix=prefix)
+    app.include_router(admin_audit.router, prefix=prefix)
 
 @app.get("/health", tags=["Sistema"])
 def health_check():
@@ -69,6 +72,43 @@ def health_check():
         "service": "backend",
         "version": "1.0.0"
     }
+
+@app.get("/health/ready", tags=["Sistema"])
+def readiness_check():
+    """
+    Verificação aprofundada de prontidão operacional.
+    Testa conectividade com PostgreSQL/Supabase e Storage sem expor credenciais.
+    """
+    from backend.app.database import get_supabase_admin
+    sb = get_supabase_admin()
+    checks = {
+        "database": False,
+        "storage": False
+    }
+
+    try:
+        res = sb.table("perfis").select("id").limit(1).execute()
+        checks["database"] = True
+    except Exception:
+        checks["database"] = False
+
+    try:
+        buckets = sb.storage.list_buckets()
+        checks["storage"] = True
+    except Exception:
+        checks["storage"] = False
+
+    all_ready = all(checks.values())
+    status_code = 200 if all_ready else 503
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "status": "ready" if all_ready else "degraded",
+            "service": "backend",
+            "dependencies": checks,
+            "version": "1.0.0"
+        }
+    )
 
 # Montar o endpoint MCP Streamable HTTP se o FastMCP expuser app ASGI
 try:

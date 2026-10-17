@@ -150,6 +150,12 @@ export default function Sidebar({
       icon: Network,
       isActive: pathname === "/grafo" || pathname.startsWith("/grafo/"),
     },
+    {
+      href: "/admin/auditoria",
+      label: "Auditoria & Governança",
+      icon: Shield,
+      isActive: pathname.startsWith("/admin"),
+    },
   ];
 
   const userInitial = userEmail ? userEmail.charAt(0).toUpperCase() : "U";

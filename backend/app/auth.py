@@ -91,3 +91,40 @@ def verify_project_membership(supabase_client, project_id: str, user_id: str) ->
     )
 
 verify_project_ownership = verify_project_membership
+
+
+def require_admin_or_socio(current_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    """
+    Autorização estrita para endpoints administrativos (Auditoria, Alertas, Reconciliação).
+    Permite apenas usuários ativos com papel 'socio' ou 'admin'.
+    Bloqueia consultores e líderes comuns com 403 Forbidden.
+    Bloqueia usuários inativos com 403 Forbidden.
+    """
+    from backend.app import database
+    supabase = database.get_supabase_admin()
+    user_id = current_user.get("id")
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Credenciais de usuário ausentes ou inválidas."
+        )
+    perfil_res = supabase.table("perfis").select("id, nome, cargo, papel, ativo").eq("id", user_id).execute()
+    if not perfil_res.data:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Perfil de usuário não encontrado ou acesso administrativo não autorizado."
+        )
+    perfil = perfil_res.data[0]
+    if perfil.get("ativo") is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Conta de usuário inativa. Acesso administrativo bloqueado."
+        )
+    if perfil.get("papel") not in ("socio", "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso restrito a administradores e sócios da firma."
+        )
+    current_user["papel"] = perfil.get("papel")
+    current_user["perfil"] = perfil
+    return current_user

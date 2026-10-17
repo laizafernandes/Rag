@@ -454,3 +454,98 @@ export async function fetchAcervoDocuments(acervoId: string) {
   return res.json();
 }
 
+export async function fetchAuditLogs(params: Record<string, any> = {}) {
+  const headers = await getAuthHeaders();
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") {
+      searchParams.append(k, String(v));
+    }
+  });
+  const res = await fetch(`${API_BASE_URL}/admin/audit-logs?${searchParams.toString()}`, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao carregar trilha de auditoria" }));
+    throw new Error(err.detail || "Falha ao carregar trilha de auditoria");
+  }
+  return res.json();
+}
+
+export async function fetchAuditStatistics() {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/admin/audit-logs/estatisticas`, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao carregar estatísticas de auditoria" }));
+    throw new Error(err.detail || "Falha ao carregar estatísticas de auditoria");
+  }
+  return res.json();
+}
+
+export async function exportAuditLogsCsv(params: Record<string, any> = {}) {
+  const headers = await getAuthHeaders();
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") {
+      searchParams.append(k, String(v));
+    }
+  });
+  const res = await fetch(`${API_BASE_URL}/admin/audit-logs/export?${searchParams.toString()}`, {
+    headers,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao exportar auditoria em CSV" }));
+    throw new Error(err.detail || "Falha ao exportar auditoria em CSV");
+  }
+  return res.blob();
+}
+
+export async function fetchSecurityAlerts(params: Record<string, any> = {}) {
+  const headers = await getAuthHeaders();
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") {
+      searchParams.append(k, String(v));
+    }
+  });
+  const res = await fetch(`${API_BASE_URL}/admin/alerts?${searchParams.toString()}`, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao carregar alertas operacionais" }));
+    throw new Error(err.detail || "Falha ao carregar alertas operacionais");
+  }
+  return res.json();
+}
+
+export async function updateAlertStatus(alertId: number, status: string, notas?: string) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/admin/alerts/${alertId}/status`, {
+    method: "PATCH",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ status, notas }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao atualizar status do alerta" }));
+    throw new Error(err.detail || "Falha ao atualizar status do alerta");
+  }
+  return res.json();
+}
+
+export async function fetchReconciliationReport(projectId?: string) {
+  const headers = await getAuthHeaders();
+  const url = projectId 
+    ? `${API_BASE_URL}/admin/reconciliation?projeto_id=${projectId}`
+    : `${API_BASE_URL}/admin/reconciliation`;
+  const res = await fetch(url, {
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Falha ao executar reconciliação operacional" }));
+    throw new Error(err.detail || "Falha ao executar reconciliação operacional");
+  }
+  return res.json();
+}
+
