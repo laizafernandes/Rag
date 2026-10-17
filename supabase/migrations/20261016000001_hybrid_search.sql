@@ -20,7 +20,7 @@ SET search_path = '';
 CREATE OR REPLACE FUNCTION public.trg_trechos_busca_sync()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.busca := pg_catalog.to_tsvector('portuguese', public.immutable_unaccent(pg_catalog.coalesce(NEW.conteudo, '')));
+    NEW.busca := pg_catalog.to_tsvector('portuguese', public.immutable_unaccent(coalesce(NEW.conteudo, '')));
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql
@@ -60,7 +60,7 @@ SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE
-    v_clean_query text := public.immutable_unaccent(pg_catalog.coalesce(p_query, ''));
+    v_clean_query text := public.immutable_unaccent(coalesce(p_query, ''));
 BEGIN
     RETURN QUERY
     WITH scored AS (
@@ -227,20 +227,20 @@ BEGIN
     ),
     combined AS (
         SELECT
-            pg_catalog.coalesce(f.id, v.id) AS id,
-            pg_catalog.coalesce(f.documento_id, v.documento_id) AS documento_id,
-            pg_catalog.coalesce(f.projeto_id, v.projeto_id) AS projeto_id,
-            pg_catalog.coalesce(f.local, v.local) AS local,
-            pg_catalog.coalesce(f.conteudo, v.conteudo) AS conteudo,
-            pg_catalog.coalesce(f.chunk_index, v.chunk_index) AS chunk_index,
-            pg_catalog.coalesce(f.tipo_conteudo, v.tipo_conteudo) AS tipo_conteudo,
-            pg_catalog.coalesce(f.documento_versao, v.documento_versao) AS documento_versao,
-            pg_catalog.coalesce(f.metadados, v.metadados) AS metadados,
+            coalesce(f.id, v.id) AS id,
+            coalesce(f.documento_id, v.documento_id) AS documento_id,
+            coalesce(f.projeto_id, v.projeto_id) AS projeto_id,
+            coalesce(f.local, v.local) AS local,
+            coalesce(f.conteudo, v.conteudo) AS conteudo,
+            coalesce(f.chunk_index, v.chunk_index) AS chunk_index,
+            coalesce(f.tipo_conteudo, v.tipo_conteudo) AS tipo_conteudo,
+            coalesce(f.documento_versao, v.documento_versao) AS documento_versao,
+            coalesce(f.metadados, v.metadados) AS metadados,
             f.f_rank,
             v.v_rank,
             (
-                pg_catalog.coalesce(1.0 / (p_k + f.f_rank), 0.0) +
-                pg_catalog.coalesce(1.0 / (p_k + v.v_rank), 0.0)
+                coalesce(1.0 / (p_k + f.f_rank), 0.0) +
+                coalesce(1.0 / (p_k + v.v_rank), 0.0)
             )::float8 AS rrf_score
         FROM fts_res f
         FULL OUTER JOIN vec_res v ON f.id = v.id

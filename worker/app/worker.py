@@ -50,10 +50,36 @@ class IngestionWorker:
         except Exception as e:
             logger.warning(f"Aviso ao limpar chunks antigos do documento {doc_id}: {e}")
 
-        # 2. Preparar registros para inserção em lote
+        # 2. Gerar embeddings em lote caso OpenAI esteja configurada
+        embeddings: List[Optional[List[float]]] = [None] * len(chunks)
+        api_key = getattr(worker_settings, "OPENAI_API_KEY", None)
+        if api_key and not api_key.startswith("placeholder") and api_key.startswith("sk-"):
+            try:
+                import httpx
+                texts = [c.conteudo[:8000] if c.conteudo and c.conteudo.strip() else "trecho" for c in chunks]
+                headers = {"Authorization": f"Bearer {api_key}"}
+                async with httpx.AsyncClient(timeout=30.0) as client:
+                    for i in range(0, len(texts), 50):
+                        batch = texts[i:i + 50]
+                        resp = await client.post(
+                            "https://api.openai.com/v1/embeddings",
+                            headers=headers,
+                            json={"model": worker_settings.EMBEDDING_MODEL, "input": batch}
+                        )
+                        if resp.status_code == 200:
+                            data = resp.json().get("data", [])
+                            for item in data:
+                                idx = item["index"]
+                                embeddings[i + idx] = item["embedding"]
+                        else:
+                            logger.warning(f"Aviso ao gerar embeddings via OpenAI ({resp.status_code}): {resp.text[:120]}")
+            except Exception as e:
+                logger.warning(f"Falha ao gerar embeddings: {e}")
+
+        # 3. Preparar registros para inserção em lote
         rows = []
-        for c in chunks:
-            rows.append({
+        for idx, c in enumerate(chunks):
+            row_dict = {
                 "zona": "projeto",
                 "projeto_id": project_id,
                 "documento_id": doc_id,
@@ -63,7 +89,10 @@ class IngestionWorker:
                 "tipo_conteudo": c.tipo_conteudo,
                 "documento_versao": c.documento_versao,
                 "metadados": c.metadados
-            })
+            }
+            if idx < len(embeddings) and embeddings[idx] is not None:
+                row_dict["embedding"] = embeddings[idx]
+            rows.append(row_dict)
 
         # Inserção em lotes de 50
         batch_size = 50

@@ -272,6 +272,29 @@ class HybridSearchService:
 
         return fused_list[:limit]
 
+    async def _get_query_embedding(self, query: str) -> Optional[List[float]]:
+        """Gera embedding para a query de busca caso OpenAI esteja configurada."""
+        try:
+            from backend.app.config import settings
+            key = settings.OPENAI_API_KEY
+            if not key or key.startswith("placeholder") or not key.startswith("sk-"):
+                return None
+            import httpx
+            headers = {"Authorization": f"Bearer {key}"}
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.post(
+                    "https://api.openai.com/v1/embeddings",
+                    headers=headers,
+                    json={"model": settings.EMBEDDING_MODEL, "input": query[:8000]}
+                )
+                if resp.status_code == 200:
+                    data = resp.json().get("data", [])
+                    if data:
+                        return data[0]["embedding"]
+        except Exception as e:
+            logger.warning(f"Não foi possível obter embedding para a busca: {e}")
+        return None
+
     async def hybrid_search(
         self,
         project_id: str,
@@ -286,6 +309,10 @@ class HybridSearchService:
         Executa a busca híbrida completa:
         FTS (top 20) + Vetorial (top 20) -> RRF (k=60) -> Reranking (top 8).
         """
+        # Obter embedding da query automaticamente se não fornecido
+        if query_embedding is None:
+            query_embedding = await self._get_query_embedding(query)
+
         # Executa buscas independentes com limite de 20 candidatos cada
         fts_candidates = await self.search_textual(project_id, query, limit=20, supabase_client=supabase_client)
         vector_candidates = await self.search_vector(project_id, query_embedding, limit=20, supabase_client=supabase_client)

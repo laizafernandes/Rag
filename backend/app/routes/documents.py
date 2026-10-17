@@ -12,7 +12,8 @@ router = APIRouter(prefix="/projects/{project_id}/documents", tags=["Documentos"
 
 ALLOWED_EXTENSIONS = {
     ".pdf", ".docx", ".pptx", ".txt", ".md",
-    ".mp3", ".wav", ".m4a", ".mp4"  # Sprint 4: Suporte a áudio e vídeo via Whisper
+    ".xlsx", ".xls", ".csv",
+    ".mp3", ".wav", ".m4a", ".mp4"  # Suporte a áudio e vídeo via Whisper
 }
 rag_engine = LightRAGEngine()
 

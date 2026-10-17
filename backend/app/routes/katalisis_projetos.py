@@ -121,8 +121,8 @@ async def create_projeto_katalisis(
     if not res.data:
         raise HTTPException(status_code=500, detail="Erro ao criar projeto no banco de dados.")
 
-    # Inserir o criador como líder do projeto
-    supabase.table("projeto_membros").insert({
+    # Inserir ou atualizar o criador como líder do projeto (compatível com trigger do banco)
+    supabase.table("projeto_membros").upsert({
         "projeto_id": proj_id,
         "usuario_id": user_id,
         "papel": "lider",
@@ -133,7 +133,7 @@ async def create_projeto_katalisis(
     membros_retorno = [MembroItem(usuario_id=user_id, nome="Líder do Projeto", papel="lider", funcao="Gerente de Projeto")]
     for m in (dados.membros_iniciais or []):
         if str(m.usuario_id) != str(user_id):
-            supabase.table("projeto_membros").insert({
+            supabase.table("projeto_membros").upsert({
                 "projeto_id": proj_id,
                 "usuario_id": str(m.usuario_id),
                 "papel": m.papel,
