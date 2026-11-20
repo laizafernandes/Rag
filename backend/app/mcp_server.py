@@ -254,3 +254,12 @@ def ver_entidade(project_id: str, nome_entidade: str, api_key: str) -> str:
         f"RELAÇÕES NO GRAFO:\n"
         f"{relacoes_str}"
     )
+
+
+# Registro modular das extensões MCP da Plataforma Katalisis (preserva integralmente as 5 ferramentas acima)
+from backend.app.mcp.registry import register_katalisis_mcp_extensions  # noqa: E402
+
+register_katalisis_mcp_extensions(mcp)
+
+if __name__ == "__main__":
+    mcp.run()
